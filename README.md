@@ -22,13 +22,23 @@ Filters for **site, department, supplier and ordered by** (the "Created By" colu
 - **Overdue** = open PO whose earliest pending line's Delivery Date is before the report's Print Date.
 - Order qty is summed per UOM, since PCS, MTR, KG etc. can't be added together.
 
+## Received qty from the GRN register
+
+Upload the **Goods_Receive_Details** (GRN register) export on the ETD reminders page or the Upload page; the file type is detected from its columns.
+
+- Matched on **PO NO.** + **BARCODE** (GRN) = **PO Number** + **Item Code** (PO mapper). GRN **QTY** is summed per PO + item.
+- **Received Qty = the larger of the sheet's received qty and the GRN total**, so a GRN can only lower the pending qty. When a PO has the same item on several lines, the extra GRN qty fills them in order up to each line's Net PO Qty.
+- Pending Qty = Net PO Qty − Received Qty. The reminder lists and the daily email use these updated numbers.
+- **Download PO sheet with GRN** gives the mapper sheet with `Received Qty (sheet)`, `GRN Qty`, `Received Qty`, `Pending Qty`, `Last GRN Date` and `GRN Nos`.
+- The panel also counts lines received in the sheet with no GRN row (often a stock point the GRN export doesn't cover) and POs where GRN qty is above the ordered qty.
+
 ## Daily ETD reminder email (Vercel + Resend)
 
 The site runs on Vercel. `api/` holds three serverless functions:
 
 | Route | What it does |
 | --- | --- |
-| `POST /api/po-file` | Stores the uploaded PO mapper Excel in a **private** Vercel Blob store (called by the ETD reminders page on upload). `GET` returns it, so every teammate sees the latest file. |
+| `POST /api/po-file` | Stores the uploaded PO mapper or GRN register Excel in a **private** Vercel Blob store (called by the portal on upload). `GET ?kind=mapper\|grn` returns it, so every teammate sees the latest files. |
 | `POST /api/send-reminder` | The **Send email now** button. |
 | `GET /api/cron-reminder` | Run by Vercel Cron every day at 02:17 UTC (07:47 IST), see `vercel.json`. Mails POs whose ETD is in the next 7 days plus overdue ones, with the full line list attached as CSV. |
 
