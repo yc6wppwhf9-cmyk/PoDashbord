@@ -214,6 +214,24 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
 .empty-state { display: grid; gap: 10px; justify-items: center; text-align: center; padding-block: 48px; }
 .empty { padding: 24px 12px; text-align: center; color: var(--muted); }
 
+/* Map POs */
+.map-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 1100px) { .map-grid { grid-template-columns: 1fr; } }
+.sticky-panel { position: sticky; top: 16px; }
+@media (max-width: 1100px) { .sticky-panel { position: static; } }
+tr.sel > td { background: var(--accent-soft) !important; }
+tr.click { cursor: pointer; }
+.map-list td, .map-edit td { white-space: normal; vertical-align: top; }
+.map-list td:nth-child(2) { min-width: 160px; }
+.map-edit td:first-child { min-width: 140px; }
+.map-edit input.qty { width: 96px; }
+input.qty { width: 110px; text-align: right; font-variant-numeric: tabular-nums; padding: 5px 8px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px 16px; margin: 0 0 14px; font-size: 0.84rem; }
+.facts div span { display: block; color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.results { display: grid; gap: 2px; max-height: 220px; overflow: auto; margin-top: 6px; }
+.results button { text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.results button:hover { background: var(--surface-2); }
+
 /* ETD reminders */
 .rem-bucket h3 { font-size: 1rem; font-weight: 700; display: flex; gap: 8px; align-items: center; }
 .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
@@ -244,7 +262,9 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
     <div class="nav-label">Dashboard</div>
       <button class="tab" role="tab" data-tab="overview" id="tab-overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/></svg>Overview</button>
       <button class="tab" role="tab" data-tab="register" id="tab-register"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>PO register</button>
-      <button class="tab" role="tab" data-tab="requisition" id="tab-requisition"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>Requisitions</button>
+    <div class="nav-label">Requisitions</div>
+      <button class="tab" role="tab" data-tab="reqs" id="tab-reqs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>Requisitions</button>
+      <button class="tab" role="tab" data-tab="map" id="tab-map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Map POs <span class="count hot" id="cnt-map"></span></button>
     <div class="nav-label">Follow-up</div>
       <button class="tab" role="tab" data-tab="reminders" id="tab-reminders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>ETD reminders <span class="count hot" id="cnt-rem"></span></button>
       <button class="tab" role="tab" data-tab="tracker" id="tab-tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>My PO tracker <span class="count" id="cnt-track"></span></button>
@@ -270,7 +290,7 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
 <main>
   <div class="panel empty-state" id="emptyState" hidden>
     <h2>No PO data yet</h2>
-    <p class="muted" style="margin:0;max-width:60ch">Upload the Purchase Order Report Excel export from the ERP. The overview, register and tracker fill in from that file.</p>
+    <p class="muted" style="margin:0;max-width:60ch" id="emptyText">Upload the PO register (or the PO mapper sheet) to get started.</p>
     <button class="btn primary" data-tab="upload">Upload Excel</button>
   </div>
 
@@ -363,24 +383,45 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
   </section>
 
   <!-- REQUISITIONS -->
-  <section data-view="requisition" class="stack-v" hidden>
-    <div class="panel">
+  <section data-view="reqs" class="stack-v" hidden>
+    <div class="kpis four" id="reqKpis"></div>
+    <div class="panel" id="reqListPanel">
+      <div class="panel-head"><h2>Requisition sheets</h2><span class="muted small">Upload the requisition workbook on the Upload page; re-uploading a sheet updates it and keeps its mappings.</span></div>
+      <div class="table-wrap"><table><thead><tr><th>Requisition</th><th class="r">Lines</th><th class="r">Fully ordered</th><th class="r">Partly ordered</th><th class="r">Not ordered</th><th class="r">Fully received</th><th>Uploaded</th></tr></thead><tbody id="reqRows"></tbody></table></div>
+    </div>
+    <div class="panel" id="reqDetail" hidden>
       <div class="panel-head">
-        <div style="min-width:0"><h2>Requisition-wise, month-wise</h2><div class="muted small">Requisition = the PO Remarks text. Click a row to see its POs.</div></div>
+        <div class="row"><button class="btn ghost" id="reqBack">← All requisitions</button><h2 id="reqTitle"></h2></div>
         <div class="row">
-          <input class="input" id="rq" type="search" placeholder="Search requisition" aria-label="Search requisition" style="min-width:200px">
-          <select class="input" id="rqMetric" aria-label="Show">
-            <option value="net">Net amount</option><option value="pend">Pending value</option><option value="recv">Received value</option><option value="pos">No. of POs</option><option value="lines">No. of lines</option>
-          </select>
-          <select class="input" id="rqBy" aria-label="Month by">
-            <option value="created">Month of PO date</option><option value="delivery">Month of delivery date</option>
-          </select>
+          <input class="input" id="reqQ" type="search" placeholder="Search item, department, POC" aria-label="Search" style="min-width:220px">
+          <select class="input" id="reqShow" aria-label="Show"><option value="all">All lines</option><option value="toorder">Still to order</option><option value="torecv">Ordered, not received</option><option value="done">Fully received</option></select>
+          <button class="btn" id="reqXlsx">Download Excel</button>
+          <button class="btn ghost" id="reqDelete">Delete sheet</button>
         </div>
       </div>
-      <div class="table-wrap" style="max-height:680px">
-        <table><thead id="rqHead"></thead><tbody id="rqBody"></tbody></table>
+      <div class="table-wrap" style="max-height:640px"><table><thead><tr><th>Item code</th><th>Item</th><th>Department</th><th>POC</th><th>Lot / colour</th><th class="r">Required</th><th class="r">Ordered</th><th class="r">Received</th><th class="r">To order</th><th>POs</th></tr></thead><tbody id="reqLines"></tbody></table></div>
+      <div class="muted small" id="reqCount" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- MAP POs -->
+  <section data-view="map" class="stack-v" hidden>
+    <div class="map-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>PO lines</h2>
+          <div class="row">
+            <select class="input" id="mapFilter" aria-label="Show">
+              <option value="needs">To map — item is on a requisition</option><option value="unmapped">Not mapped (all)</option><option value="partly">Partly mapped</option><option value="mapped">Mapped</option><option value="all">All PO lines</option>
+            </select>
+            <input class="input" id="mapQ" type="search" placeholder="Search PO, supplier, item" aria-label="Search" style="min-width:200px">
+            <label class="row small" style="gap:6px"><input type="checkbox" id="mapNew"> New in last 7 days</label>
+          </div>
+        </div>
+        <div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="muted small" id="mapCount"></span><button class="btn" id="mapAuto">Auto-map single matches</button></div>
+        <div class="table-wrap" style="max-height:640px"><table class="map-list"><thead><tr><th>PO</th><th>Item</th><th class="r">Qty</th><th class="r">Mapped</th></tr></thead><tbody id="mapRows"></tbody></table></div>
       </div>
-      <div class="muted small" id="rqCount" style="margin-top:10px"></div>
+      <div class="panel sticky-panel" id="mapEditor"><div class="empty">Pick a PO line on the left to map it to requisition lines.</div></div>
     </div>
   </section>
 
@@ -388,11 +429,7 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
   <section data-view="reminders" class="stack-v" hidden>
     <div class="panel" id="remSourcePanel">
       <div class="panel-head">
-        <div style="min-width:0"><h2>Source</h2><div class="muted small" id="remSource"></div></div>
-        <div class="row">
-          <label class="btn" for="remFile">Upload PO mapper Excel</label>
-          <input type="file" id="remFile" accept=".xlsx,.xls,.csv" hidden>
-        </div>
+        <h2>Show</h2>
       </div>
       <div class="row">
         <span class="label">ETD within</span>
@@ -424,21 +461,6 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
       </div>
       <div class="muted small" id="remSendInfo"></div>
     </div>
-    <div class="panel" id="grnPanel" hidden>
-      <div class="panel-head">
-        <div style="min-width:0"><h2>Received qty from GRN register</h2><div class="muted small" id="grnInfo"></div></div>
-        <div class="row">
-          <label class="btn" for="grnFile">Upload GRN register</label>
-          <input type="file" id="grnFile" accept=".xlsx,.xls,.csv" hidden>
-          <button class="btn" id="grnDownload" disabled>Download PO sheet with GRN</button>
-        </div>
-      </div>
-      <div class="kpis four" id="grnKpis" style="margin-bottom:14px"></div>
-      <div id="grnTableWrap" hidden>
-        <div class="label" style="margin-bottom:8px">Lines where the GRN shows more received than the sheet</div>
-        <div class="table-wrap" style="max-height:420px"><table><thead><tr><th>PO number</th><th>Item code</th><th>Item</th><th class="r">Net PO qty</th><th class="r">Received (sheet)</th><th class="r">GRN qty</th><th class="r">Received now</th><th class="r">Pending now</th><th>Last GRN</th></tr></thead><tbody id="grnRows"></tbody></table></div>
-      </div>
-    </div>
   </section>
 
   <!-- TRACKER -->
@@ -459,26 +481,19 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
   <!-- UPLOAD -->
   <section data-view="upload" class="stack-v" hidden>
     <label class="drop" id="drop" for="fileInput">
-      <strong>Drop the Purchase Order Report, the PO mapper or the GRN register Excel here</strong>
-      <span class="muted">or click to choose a file (.xlsx, .xls, .csv)</span>
-      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
+      <strong>Drop an Excel file here, or click to choose</strong>
+      <span class="muted">PO register · GRN register · requisition workbook · PO mapper sheet — the type is recognised automatically</span>
+      <input type="file" id="fileInput" accept=".xlsx,.xls" hidden>
     </label>
-    <div class="panel" id="previewPanel" hidden>
+    <div class="panel" id="reqImport" hidden>
       <div class="panel-head">
-        <div style="min-width:0"><h2 id="previewTitle">Preview</h2><div class="muted small" id="previewSub"></div></div>
-        <div class="row"><button class="btn" id="cancelImport">Cancel</button><button class="btn primary" id="doImport">Replace register</button></div>
+        <div style="min-width:0"><h2 id="riTitle">Requisition workbook</h2><div class="muted small">Each sheet becomes one requisition. Check the item and quantity columns, untick sheets you don't want, then save.</div></div>
+        <div class="row"><button class="btn" id="riCancel">Cancel</button><button class="btn primary" id="riSave">Save requisitions</button></div>
       </div>
-      <div class="kpis four" id="previewKpis" style="margin-bottom:12px"></div>
-      <div class="map" id="mapChips" style="margin-bottom:12px"></div>
-      <div class="table-wrap" style="max-height:360px"><table><thead id="pvHead"></thead><tbody id="pvBody"></tbody></table></div>
+      <div class="table-wrap" style="max-height:560px"><table><thead><tr><th></th><th>Sheet</th><th>Item code column</th><th>Quantity column</th><th class="r">Lines</th></tr></thead><tbody id="riRows"></tbody></table></div>
     </div>
     <div class="panel">
-      <div class="panel-head"><h2>How upload works</h2></div>
-      <p style="margin:0 0 10px;max-width:72ch">Upload the <b>Purchase_Order_Report_New</b> export as it comes from the ERP. Title rows and the totals row are skipped automatically. Each upload is a full snapshot, so it <b>replaces</b> the register. Your tracked PO numbers stay, and any status or pending change on a tracked PO is added to its history.</p>
-      <div class="map" id="expectedCols"></div>
-    </div>
-    <div class="panel">
-      <div class="panel-head"><h2>Upload history</h2><button class="btn ghost" id="resetBtn">Clear all data</button></div>
+      <div class="panel-head"><h2>Recent imports</h2><span class="muted small" id="logNote"></span></div>
       <div class="list" id="importLog"></div>
     </div>
   </section>
@@ -636,7 +651,8 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
   // ---------- state ----------
   let state;
   function save() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); return true; }
+    // online, PO lines come from the database each time; only the tracker list is kept in the browser
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(SERVER ? { ...state, lines: [] } : state)); return true; }
     catch (e) { return false; }
   }
   function load() {
@@ -828,44 +844,6 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
     return `${note}<div class="table-wrap ${compact ? "lines-mini" : ""}"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
   }
 
-  // ---------- render: requisitions ----------
-  const rqOpen = new Set();
-  const monthLabel = (m) => (m === "—" ? "No date" : toDate(m + "-01").toLocaleDateString(LOCALE, { month: "short", year: "numeric" }));
-  function renderRequisition() {
-    const { pos } = data();
-    const metric = $("#rqMetric").value, by = $("#rqBy").value, q = $("#rq").value.trim().toLowerCase();
-    const val = { net: (p) => p.value, pend: (p) => (p.open ? p.pendV : 0), recv: (p) => p.recvV, pos: () => 1, lines: (p) => p.lines.length }[metric];
-    const fmt = metric === "pos" || metric === "lines" ? (n) => (n ? int(n) : "") : (n) => (n ? money(n) : "");
-    const groups = new Map(), monthSet = new Set(), colTot = {};
-    for (const p of pos) {
-      const name = (p.remarks || "").replace(/\s+/g, " ").trim() || "(No PO remarks)";
-      const key = name.toLowerCase();
-      const m = ((by === "delivery" ? p.delivery : p.created || p.orderDate) || "").slice(0, 7) || "—";
-      let g = groups.get(key);
-      if (!g) groups.set(key, (g = { name, months: {}, total: 0, pos: [], value: 0, recv: 0, cancel: 0, pend: 0, late: 0 }));
-      const v = val(p);
-      g.months[m] = (g.months[m] || 0) + v; g.total += v; colTot[m] = (colTot[m] || 0) + v;
-      g.pos.push(p); g.value += p.value; g.recv += p.recvV; g.cancel += p.cancelV; if (p.open) g.pend += p.pendV; if (p.lateDays > 0) g.late++;
-      monthSet.add(m);
-    }
-    const months = [...monthSet].sort((a, b) => (a === "—") - (b === "—") || a.localeCompare(b));
-    let list = [...groups.values()];
-    if (q) list = list.filter((g) => g.name.toLowerCase().includes(q));
-    list.sort((a, b) => b.total - a.total);
-    const cols = 6 + months.length;
-    $("#rqHead").innerHTML = `<tr><th></th><th>Requisition</th><th class="r">POs</th>${months.map((m) => `<th class="r">${monthLabel(m)}</th>`).join("")}<th class="r">Total</th><th class="r">Received</th><th class="r">Pending value</th></tr>`;
-    const grand = list.reduce((a, g) => a + g.total, 0);
-    const totRow = `<tr><td></td><td><b>Total (${int(list.length)} requisitions)</b></td><td class="r num"><b>${int(list.reduce((a, g) => a + g.pos.length, 0))}</b></td>${months.map((m) => `<td class="r num"><b>${fmt(list.reduce((a, g) => a + (g.months[m] || 0), 0))}</b></td>`).join("")}<td class="r num"><b>${fmt(grand)}</b></td><td class="r num"><b>${pct(list.reduce((a, g) => a + g.recv, 0), list.reduce((a, g) => a + g.value - g.cancel, 0))}%</b></td><td class="r num"><b>${money(list.reduce((a, g) => a + g.pend, 0))}</b></td></tr>`;
-    $("#rqBody").innerHTML = list.length ? totRow + list.map((g) => {
-      const ex = rqOpen.has(g.name);
-      const row = `<tr class="po-row" data-rq="${esc(g.name)}" aria-expanded="${ex}"><td><span class="caret">▸</span></td><td class="trunc" style="max-width:320px" title="${esc(g.name)}">${esc(g.name)}${g.late ? ` <span class="chip crit">${g.late} overdue</span>` : ""}</td><td class="r num">${g.pos.length}</td>${months.map((m) => `<td class="r num">${fmt(g.months[m] || 0)}</td>`).join("")}<td class="r num"><b>${fmt(g.total)}</b></td><td class="r num">${pct(g.recv, g.value - g.cancel)}%</td><td class="r num">${g.pend ? money(g.pend) : "—"}</td></tr>`;
-      if (!ex) return row;
-      const sub = g.pos.slice().sort((a, b) => (a.created || "").localeCompare(b.created || "")).map((p) => `<tr class="${p.lateDays > 0 ? "late" : ""}"><td class="mono">${esc(p.po)}</td><td class="num">${fmtDate(p.created, true)}</td><td>${esc(p.party)}</td><td>${esc(siteShort(p.site))}</td><td>${esc([...p.depts].join(", "))}</td><td class="r num">${money(p.value)}</td><td class="r num">${p.recvPct}%</td><td class="r num">${p.open ? money(p.pendV) : "—"}</td><td class="num">${fmtDate(p.delivery)} ${lateChip(p)}</td><td>${pill(p.status)}</td><td>${trackBtn(p.po)}</td></tr>`).join("");
-      return row + `<tr class="detail"><td colspan="${cols}"><div class="table-wrap"><table><thead><tr><th>PO number</th><th>PO date</th><th>Supplier</th><th>Site</th><th>Department</th><th class="r">PO value</th><th class="r">Received</th><th class="r">Pending value</th><th>Delivery</th><th>Status</th><th></th></tr></thead><tbody>${sub}</tbody></table></div></td></tr>`;
-    }).join("") : `<tr><td colspan="${cols}" class="empty">No requisitions match.</td></tr>`;
-    $("#rqCount").textContent = `${int(list.length)} requisitions · grouped by PO Remarks, ignoring capital letters and extra spaces`;
-  }
-
   // ---------- render: tracker ----------
   function renderTracker() {
     const { allByPo } = data();
@@ -899,252 +877,375 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
     }).join("") : `<div class="empty panel">Add a PO number above to start tracking it.</div>`;
   }
 
-  // ---------- render: upload ----------
-  let pending = null;
-  function renderUpload() {
-    $("#expectedCols").innerHTML = COLS.map((c) => `<span class="chip"><b>${c.label}</b>${c.req ? " · required" : ""}</span>`).join("");
-    $("#importLog").innerHTML = state.imports.length ? state.imports.slice().reverse().map((i) => `<div class="list-item"><div><b>${esc(i.name)}</b><div class="muted small">Uploaded ${esc(i.at)} · report date ${fmtDate(i.reportDate, true)}</div></div><div class="row"><span class="chip">${int(i.pos)} POs</span><span class="chip">${int(i.lines)} lines</span><span class="chip">${money(i.value)}</span></div></div>`).join("") : `<div class="empty">No uploads yet.</div>`;
-    const pp = $("#previewPanel");
-    if (!pending) { pp.hidden = true; return; }
-    pp.hidden = false;
-    const r = pending.parsed;
-    const pos = aggregate(r.lines);
-    const k = kpis(pos);
-    $("#previewTitle").textContent = pending.name;
-    $("#previewSub").textContent = `${r.company ? r.company + " · " : ""}sheet "${r.sheet}" · report date ${fmtDate(r.reportDate, true) || "not found"}`;
-    $("#previewKpis").innerHTML = [["POs", int(k.count), `${int(k.lines)} item lines`], ["PO value", money(k.value), "net amount"], ["Open POs", int(k.open), `${money(k.pend)} pending`], ["Sites", int(new Set(r.lines.map((l) => l.site)).size), `${int(new Set(r.lines.map((l) => l.party)).size)} suppliers`]].map(tile).join("");
-    $("#mapChips").innerHTML = COLS.map((c) => r.map[c.key] !== undefined ? `<span class="chip good">${c.label} ← <b>${esc(r.headers[r.map[c.key]])}</b></span>` : `<span class="chip ${c.req ? "crit" : ""}">${c.label} · not found</span>`).join("");
-    $("#doImport").disabled = !r.lines.length;
-    $("#pvHead").innerHTML = `<tr><th>PO number</th><th>Supplier</th><th>Item</th><th>UOM</th><th class="r">Ordered</th><th class="r">Received</th><th class="r">Pending</th><th class="r">Net amount</th><th>Delivery</th><th>Status</th></tr>`;
-    $("#pvBody").innerHTML = r.lines.slice(0, 15).map((l) => `<tr><td class="mono">${esc(l.po)}</td><td>${esc(l.party)}</td><td>${esc(l.item)}</td><td>${esc(l.uom)}</td><td class="r num">${int(l.orderQty)}</td><td class="r num">${int(l.recvQty)}</td><td class="r num">${int(l.pendingQty)}</td><td class="r num">${rupee(l.net)}</td><td>${fmtDate(l.deliveryDate)}</td><td>${pill(l.status)}</td></tr>`).join("") + (r.lines.length > 15 ? `<tr><td colspan="10" class="muted">…and ${int(r.lines.length - 15)} more lines</td></tr>` : "");
-  }
-  function readFile(file) {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array", cellDates: true });
-        if (isGrnSheet(wb)) { loadGrnFile(file, wb); return; }
-        if (isMapperSheet(wb)) { loadMapperFile(file, wb); return; }
-        const parsed = parseWorkbook(wb);
-        if (!parsed || !parsed.lines.length) { toast("No \"PO Number\" column found in this file. Upload the Purchase Order Report export."); return; }
-        pending = { name: file.name, parsed };
-        renderUpload();
-      } catch (err) { toast("Could not read this file. Save it as .xlsx or .csv and try again."); }
-    };
-    reader.readAsArrayBuffer(file);
-  }
-  function applyImport() {
-    const r = pending.parsed;
-    const before = data().allByPo;
-    const newAll = new Map(aggregate(r.lines).map((p) => [p.po, p]));
-    const reportDate = r.reportDate || iso(realToday);
-    for (const po of state.watch) { // log changes on tracked POs
-      const a = before.get(po), b = newAll.get(po);
-      const log = (text) => (state.history[po] ||= []).push({ at: reportDate, text });
-      if (!a && b) log(`appeared in register · ${STATUS_LABEL[b.status]}`);
-      else if (a && b && (a.status !== b.status || Math.round(a.pendV) !== Math.round(b.pendV))) log(`${STATUS_LABEL[a.status]} → ${STATUS_LABEL[b.status]} · pending ${money(a.pendV)} → ${money(b.pendV)}`);
-    }
-    const k = kpis([...newAll.values()]);
-    state.lines = r.lines;
-    state.meta = { fileName: pending.name, reportDate, company: r.company, uploadedAt: new Date().toLocaleString(LOCALE, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) };
-    state.imports.push({ at: state.meta.uploadedAt, name: pending.name, reportDate, pos: k.count, lines: k.lines, value: k.value });
-    state.imports = state.imports.slice(-20);
-    pending = null;
-    Object.keys(filt).forEach((x) => (filt[x] = ""));
-    const ok = save();
-    fillFilters(); renderAll();
-    toast(ok ? `Register replaced: ${int(k.count)} POs, ${int(k.lines)} lines` : "Register loaded. It is too large to keep in this browser, so upload again after a reload.");
-  }
-
-
-  // ---------- ETD reminders (PO mapper sheet, or the register as fallback) ----------
-  const REM_KEY = "podesk.etd.v1";
-  const MAP_COLS = {
-    po: ["po number", "po no"], poDate: ["po date"], plan: ["plan no"], party: ["party name", "supplier"],
-    inv: ["item code"], item: ["item name"], dept: ["department", "item department"], uom: ["uom"],
-    netQty: ["net po qty", "order qty"], received: ["received qty"],
-    pending: ["pending qty", "po pending qty"], status: ["po status"], etd: ["etd", "etd delivery date", "delivery date"],
-  };
-  const rem = { days: 7, dept: "", q: "", overdue: true };
-  let remData = (() => { try { return JSON.parse(localStorage.getItem(REM_KEY)) || null; } catch (e) { return null; } })();
+  // ---------- server data (Vercel + database). Opened as a local file, only a local PO register upload works. ----------
+  const SERVER = location.protocol.startsWith("http");
+  let srv = { ready: false, reqSheets: [], reqLines: [], maps: [], log: [], grn: new Map() };
   const portalKey = () => { try { return localStorage.getItem("podesk.key") || ""; } catch (e) { return ""; } };
-
-  function isMapperSheet(wb) {
-    for (const name of wb.SheetNames) {
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null }).slice(0, 40);
-      if (rows.some((r) => (r || []).some((c) => normHeader(c).startsWith("etd")))) return true;
-    }
-    return false;
-  }
-  function parseMapper(wb) {
-    for (const name of wb.SheetNames) {
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null });
-      const hi = rows.slice(0, 40).findIndex((r) => (r || []).some((c) => ["po number", "po no"].includes(normHeader(c))));
-      if (hi < 0) continue;
-      const heads = rows[hi].map(normHeader), idx = {};
-      for (const [k, names] of Object.entries(MAP_COLS)) {
-        for (const n of names) { const i = heads.findIndex((h) => h === n || h.startsWith(n + " ")); if (i >= 0) { idx[k] = i; break; } }
-      }
-      if (idx.etd === undefined) continue;
-      const lines = [];
-      for (const r of rows.slice(hi + 1)) {
-        if (!r) continue;
-        const g = (k) => (idx[k] !== undefined ? r[idx[k]] : null);
-        const po = String(g("po") ?? "").trim(); if (!po) continue;
-        lines.push({ po, poDate: parseDateVal(g("poDate")), plan: String(g("plan") ?? "").trim(), party: String(g("party") ?? "").trim(),
-          inv: String(g("inv") ?? "").trim(), item: String(g("item") ?? "").trim(), dept: String(g("dept") ?? "").trim() || "(no department)",
-          uom: String(g("uom") ?? "").trim(), netQty: parseNum(g("netQty")) || 0, received: parseNum(g("received")) || 0,
-          pending: parseNum(g("pending")) || 0, status: String(g("status") ?? "").trim(), etd: parseDateVal(g("etd")) });
-      }
-      return lines;
-    }
-    return null;
-  }
-  async function loadMapperFile(file, wb) {
-    const lines = parseMapper(wb);
-    if (!lines || !lines.length) { toast("No \"PO Number\" and \"ETD\" columns found in this file."); return; }
-    remData = { fileName: file.name, uploadedAt: new Date().toLocaleString(LOCALE, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }), lines };
-    try { localStorage.setItem(REM_KEY, JSON.stringify(remData)); } catch (e) {}
-    show("reminders");
-    toast(`Loaded ${int(lines.length)} lines from ${file.name}`);
-    const r = await serverCall("/api/po-file", { method: "POST", body: file, headers: { "Content-Type": "application/octet-stream", "x-file-name": encodeURIComponent(file.name) } }, true);
-    if (r) { remData.server = true; remData.serverAt = r.uploadedAt; try { localStorage.setItem(REM_KEY, JSON.stringify(remData)); } catch (e) {} renderReminders(); toast("Saved on the server — the daily email will use this file."); }
-  }
-  async function serverCall(url, opts = {}, quiet) {
+  async function api(url, opts = {}) {
     let key = portalKey();
     for (let attempt = 0; attempt < 2; attempt++) {
       let res;
       try { res = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), "x-portal-key": key } }); }
-      catch (e) { if (!quiet) toast("Server not reachable. Emails work only on the Vercel deployment."); return null; }
+      catch (e) { throw new Error("Server not reachable"); }
       if (res.status === 401 && attempt === 0) {
-        key = prompt("Portal key (the PORTAL_KEY set in Vercel):", "") || "";
-        if (!key) return null;
+        key = prompt("Portal password:", "") || "";
+        if (!key) throw new Error("Password needed");
         try { localStorage.setItem("podesk.key", key); } catch (e) {}
         continue;
       }
-      if (res.status === 404 && quiet) return null; // opened as a local file: no API
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) { toast(body.error || `Server error ${res.status}`); return null; }
+      if (!res.ok) throw new Error(body.error || `Server error ${res.status}`);
       return body;
     }
-    return null;
+    throw new Error("Wrong password");
   }
-  // ---------- GRN register: maps received qty onto the PO mapper lines ----------
-  const GRN_KEY = "podesk.grn.v1";
-  let grnData = (() => { try { return JSON.parse(localStorage.getItem(GRN_KEY)) || null; } catch (e) { return null; } })();
-  const grnKey = (po, inv) => `${String(po ?? "").trim().toUpperCase()}|${String(inv ?? "").trim().toUpperCase()}`;
-  function isGrnSheet(wb) {
-    return wb.SheetNames.some((n) => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: null }).slice(0, 40)
-      .some((r) => { const h = (r || []).map(normHeader); return h.includes("grc no") && h.includes("po no"); }));
+  const postJson = (url, body) => api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  async function paged(part) { const out = []; let off = 0; while (off != null) { const r = await api(`/api/state?part=${part}&offset=${off}`); out.push(...r.rows); off = r.next; } return out; }
+  function userName() {
+    let n = ""; try { n = localStorage.getItem("podesk.user") || ""; } catch (e) {}
+    if (!n) { n = (prompt("Your name (saved with each mapping):", "") || "").trim(); try { if (n) localStorage.setItem("podesk.user", n); } catch (e) {} }
+    return n;
   }
-  function parseGrn(wb) {
-    for (const name of wb.SheetNames) {
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null });
-      const hi = rows.slice(0, 40).findIndex((r) => (r || []).map(normHeader).includes("grc no"));
-      if (hi < 0) continue;
-      const h = rows[hi].map(normHeader), col = (...n) => h.findIndex((x) => n.includes(x));
-      const iPo = col("po no"), iInv = col("barcode", "item code"), iQty = col("qty"), iGrc = col("grc no"), iDate = col("grc date");
-      const pr = rows.slice(0, hi).flat().find((c) => /print date/i.test(String(c ?? "")));
-      const map = {}; let count = 0;
-      for (const r of rows.slice(hi + 1)) {
-        if (!r || !r[iPo] || !r[iInv]) continue;
-        const e = (map[grnKey(r[iPo], r[iInv])] ||= { qty: 0, last: "", grcs: [] });
-        e.qty += parseNum(r[iQty]) || 0;
-        const d = parseDateVal(r[iDate]); if (d > e.last) e.last = d;
-        const g = String(r[iGrc] ?? "").trim(); if (g && !e.grcs.includes(g)) e.grcs.push(g);
-        count++;
-      }
-      return { map, rows: count, printDate: pr ? parseDateVal(String(pr).replace(/.*print date\s*:?\s*/i, "")) : "" };
-    }
-    return null;
+
+  function fromDb(r) {
+    const l = { id: r.id, po: r.po_number, created: r.po_date || "", orderDate: r.po_date || "", validTill: r.valid_till || "", deliveryDate: r.delivery_date || "",
+      remarks: r.remarks || "", partyCode: "", party: r.party || "Unknown supplier", itemCode: r.item_code || "", dept: r.department || "Unassigned", item: r.item_name || "",
+      rate: r.rate == null ? null : +r.rate, uom: String(r.uom || "").toUpperCase(), orderQty: +r.order_qty || 0, recvQty: +r.recv_qty || 0, cancelQty: +r.cancel_qty || 0,
+      pendingQty: r.pending_qty == null ? null : +r.pending_qty, net: +r.net_amount || 0, site: r.site || "", createdBy: r.created_by || "",
+      firstSeen: r.first_seen_at || "", source: r.source };
+    if (l.pendingQty == null) l.pendingQty = Math.max(0, l.orderQty - l.recvQty - l.cancelQty);
+    l.status = normStatus(r.status, l);
+    return l;
   }
-  // Same rule as the server (lib/reminder.js): received = max(sheet total, GRN total) per PO + item;
-  // only the extra GRN qty is spread over that item's lines, up to each line's Net PO Qty.
+  // Received qty from the GRN register: per PO + item, received = max(ERP total, GRN total); the extra
+  // fills that item's lines in order up to each line's ordered qty (same rule as the daily email).
   function applyGrn(lines) {
-    if (!grnData?.map) return lines;
-    const out = lines.map((l) => ({ ...l, sheetReceived: l.received ?? 0, grnQty: null, grnLast: "", grnNos: "" }));
     const groups = new Map();
-    out.forEach((l) => { const k = grnKey(l.po, l.inv); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(l); });
+    for (const l of lines) { const k = `${normPo(l.po)}|${l.itemCode.toUpperCase()}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(l); }
     for (const [k, ls] of groups) {
-      const g = grnData.map[k]; if (!g) continue;
-      ls.forEach((l) => { l.grnQty = g.qty; l.grnLast = g.last; l.grnNos = g.grcs.join(", "); });
-      let extra = g.qty - ls.reduce((t, l) => t + (l.received || 0), 0);
-      if (extra <= 0.0001) continue;
+      const g = srv.grn.get(k); if (!g) continue;
+      ls.forEach((l) => { l.grnQty = g.qty; l.grnLast = g.last; });
+      let extra = g.qty - ls.reduce((t, l) => t + l.recvQty, 0);
       ls.forEach((l, j) => {
-        const room = j === ls.length - 1 ? extra : Math.max(0, Math.min(extra, (l.netQty || 0) - (l.received || 0)));
+        if (extra <= 0.0001) return;
+        const room = j === ls.length - 1 ? extra : Math.max(0, Math.min(extra, l.orderQty - l.cancelQty - l.recvQty));
         if (room <= 0) return;
-        l.received = (l.received || 0) + room; extra -= room;
-        l.pending = Math.max(0, (l.netQty || 0) - l.received);
+        l.recvQty += room; extra -= room;
+        l.pendingQty = Math.max(0, l.orderQty - l.cancelQty - l.recvQty);
+        l.status = l.pendingQty === 0 ? "Closed" : "Partial";
       });
+    }
+  }
+  async function loadServer(quiet) {
+    if (!SERVER) return;
+    try {
+      const [po, grn, req, map, log] = await Promise.all([paged("po"), paged("grn"), api("/api/state?part=req"), api("/api/state?part=map"), api("/api/state?part=log")]);
+      srv.grn = new Map(grn.map((g) => [`${normPo(g.po_key)}|${g.item_key}`, { qty: +g.grn_qty, last: g.grn_last || "" }]));
+      const lines = po.map(fromDb);
+      applyGrn(lines);
+      state.lines = lines;
+      state.meta = { ...state.meta, reportDate: iso(realToday), uploadedAt: new Date().toISOString() };
+      Object.assign(srv, { ready: true, reqSheets: req.sheets, reqLines: req.lines, maps: map.rows, log: log.rows });
+      buildIndex(); fillFilters(); renderAll();
+    } catch (e) { srv.ready = true; renderAll(); if (!quiet) toast(e.message); }
+  }
+  async function reloadMaps() { srv.maps = (await api("/api/state?part=map")).rows; buildIndex(); renderAll(); }
+
+  // ---------- requisitions & mapping: indexes ----------
+  let IX = { sheetById: new Map(), reqById: new Map(), reqByItem: new Map(), linesBySheet: new Map(), lineById: new Map(), mapsByPo: new Map(), mapsByReq: new Map() };
+  const push = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
+  function buildIndex() {
+    IX = { sheetById: new Map(srv.reqSheets.map((x) => [x.id, x])), reqById: new Map(), reqByItem: new Map(), linesBySheet: new Map(),
+      lineById: new Map(state.lines.map((l) => [l.id, l])), mapsByPo: new Map(), mapsByReq: new Map() };
+    for (const r of srv.reqLines) { r.qty = +r.qty; IX.reqById.set(r.id, r); push(IX.reqByItem, r.item_code.toUpperCase(), r); push(IX.linesBySheet, r.sheet_id, r); }
+    for (const m of srv.maps) { m.qty = +m.qty; push(IX.mapsByPo, m.po_line_id, m); push(IX.mapsByReq, m.req_line_id, m); }
+  }
+  const lineQty = (l) => Math.max(0, l.orderQty - l.cancelQty);
+  const mappedQty = (id) => (IX.mapsByPo.get(id) || []).reduce((t, m) => t + m.qty, 0);
+  const orderedFor = (reqId, exceptPo) => (IX.mapsByReq.get(reqId) || []).filter((m) => m.po_line_id !== exceptPo).reduce((t, m) => t + m.qty, 0);
+  const near = (a, b) => a >= b - Math.max(0.5, b * 0.015);
+  function reqStats() { // per requisition line: ordered, received (a PO line's receipts fill its mappings in order), POs
+    const per = new Map([...IX.reqById.keys()].map((id) => [id, { ordered: 0, received: 0, pos: new Set() }]));
+    for (const [poId, ms] of IX.mapsByPo) {
+      const l = IX.lineById.get(poId); let left = l ? l.recvQty : 0;
+      for (const m of [...ms].sort((a, b) => a.id - b.id)) {
+        const s = per.get(m.req_line_id); if (!s) continue;
+        const r = Math.min(left, m.qty); left -= r;
+        s.ordered += m.qty; s.received += r; if (l) s.pos.add(l.po);
+      }
+    }
+    return per;
+  }
+  const candidatesFor = (l) => IX.reqByItem.get(String(l.itemCode).toUpperCase()) || [];
+
+  // ---------- render: requisitions ----------
+  const reqUi = { sheet: null, q: "", show: "all" };
+  function sheetSummary(id, st) {
+    const ls = IX.linesBySheet.get(id) || [];
+    const c = { lines: ls.length, full: 0, part: 0, none: 0, recv: 0 };
+    for (const r of ls) { const s = st.get(r.id); if (!s.ordered) c.none++; else if (near(s.ordered, r.qty)) c.full++; else c.part++; if (s.received && near(s.received, r.qty)) c.recv++; }
+    return c;
+  }
+  function renderReqs() {
+    const st = reqStats();
+    if (!SERVER) { $("#reqRows").innerHTML = `<tr><td colspan="7" class="empty">Requisitions are stored in the database — open the app from its web address.</td></tr>`; return; }
+    const tot = { lines: 0, full: 0, part: 0, none: 0, recv: 0 };
+    const rows = srv.reqSheets.map((x) => { const c = sheetSummary(x.id, st); Object.keys(tot).forEach((k) => (tot[k] += c[k])); return { x, c }; });
+    $("#reqKpis").innerHTML = [
+      ["Requisitions", int(srv.reqSheets.length), `${int(tot.lines)} item lines`, ""],
+      ["Fully ordered", pct(tot.full, tot.lines) + "%", `${int(tot.full)} lines have POs for the full qty`, "good"],
+      ["Still to order", int(tot.none + tot.part), `${int(tot.none)} not ordered · ${int(tot.part)} partly`, tot.none + tot.part ? "warn" : ""],
+      ["Fully received", pct(tot.recv, tot.lines) + "%", `${int(tot.recv)} lines received in full`, ""],
+    ].map(tile).join("");
+    const open = reqUi.sheet && IX.sheetById.get(reqUi.sheet);
+    $("#reqListPanel").hidden = !!open; $("#reqDetail").hidden = !open;
+    if (!open) {
+      $("#reqRows").innerHTML = rows.length ? rows.map(({ x, c }) => `<tr class="click" data-sheet="${x.id}"><td><b>${esc(x.name)}</b><div class="muted small">${esc(x.qty_col || "")}</div></td><td class="r num">${int(c.lines)}</td><td class="r num">${int(c.full)}</td><td class="r num">${int(c.part)}</td><td class="r num">${c.none ? `<b>${int(c.none)}</b>` : 0}</td><td class="r num">${int(c.recv)}</td><td>${fmtDate(String(x.uploaded_at).slice(0, 10), true)}</td></tr>`).join("")
+        : `<tr><td colspan="7" class="empty">No requisitions yet. Upload the requisition workbook on the Upload page.</td></tr>`;
+      return;
+    }
+    $("#reqTitle").textContent = open.name;
+    const q = reqUi.q.toLowerCase();
+    const ls = (IX.linesBySheet.get(open.id) || []).filter((r) => {
+      const s = st.get(r.id);
+      if (q && ![r.item_code, r.item_name, r.department, r.poc, r.color, r.lot].some((v) => String(v || "").toLowerCase().includes(q))) return false;
+      if (reqUi.show === "toorder") return !near(s.ordered, r.qty);
+      if (reqUi.show === "torecv") return s.ordered > 0 && !near(s.received, s.ordered);
+      if (reqUi.show === "done") return s.received > 0 && near(s.received, r.qty);
+      return true;
+    });
+    $("#reqLines").innerHTML = ls.slice(0, 600).map((r) => {
+      const s = st.get(r.id), toOrder = Math.max(0, r.qty - s.ordered);
+      return `<tr><td class="mono">${esc(r.item_code)}</td><td class="wrap">${esc(r.item_name)}</td><td>${esc(r.department || "")}</td><td>${esc(r.poc || "")}</td><td>${esc([r.lot, r.color].filter(Boolean).join(" · "))}</td><td class="r num">${int(r.qty)}</td><td class="r num">${int(s.ordered)}</td><td class="r num">${int(s.received)}</td><td class="r num">${toOrder > 0.5 ? `<b>${int(toOrder)}</b>` : "—"}</td><td class="small">${esc([...s.pos].join(", "))}</td></tr>`;
+    }).join("") || `<tr><td colspan="10" class="empty">No lines match.</td></tr>`;
+    $("#reqCount").textContent = `${int(ls.length)} of ${int((IX.linesBySheet.get(open.id) || []).length)} lines` + (ls.length > 600 ? " — showing the first 600, narrow with search" : "");
+  }
+  function reqXlsx() {
+    const x = IX.sheetById.get(reqUi.sheet); if (!x) return;
+    const st = reqStats();
+    const rows = (IX.linesBySheet.get(x.id) || []).map((r) => { const s = st.get(r.id); return { "Item Code": r.item_code, "Item": r.item_name, "Department": r.department, "POC": r.poc, "Lot": r.lot, "Colour": r.color, "Required": r.qty, "Ordered": s.ordered, "Received": s.received, "To Order": Math.max(0, r.qty - s.ordered), "POs": [...s.pos].join(", ") }; });
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Requisition");
+    try { XLSX.writeFile(wb, `${x.name.replace(/[\\/:*?"<>|]/g, "-")} status.xlsx`); } catch (e) { toast("Download is blocked here."); }
+  }
+
+  // ---------- render: map POs ----------
+  const mapUi = { filter: "needs", q: "", newOnly: false, sel: null, extra: [] };
+  function mapList() {
+    const q = mapUi.q.toLowerCase(), since = iso(addDays(realToday, -7));
+    return state.lines.filter((l) => {
+      const qty = lineQty(l), m = mappedQty(l.id);
+      if (mapUi.newOnly && !(String(l.firstSeen).slice(0, 10) >= since)) return false;
+      if (q && ![l.po, l.party, l.itemCode, l.item, l.remarks].some((v) => String(v || "").toLowerCase().includes(q))) return false;
+      if (mapUi.filter === "needs") return !m && candidatesFor(l).length > 0;
+      if (mapUi.filter === "unmapped") return !m;
+      if (mapUi.filter === "partly") return m > 0 && !near(m, qty);
+      if (mapUi.filter === "mapped") return m > 0;
+      return true;
+    }).sort((a, b) => String(b.firstSeen).localeCompare(String(a.firstSeen)) || String(b.created).localeCompare(String(a.created)) || a.po.localeCompare(b.po));
+  }
+  const needsCount = () => state.lines.filter((l) => !mappedQty(l.id) && candidatesFor(l).length).length;
+  function singleMatches(list) { // PO lines with exactly one requisition line for the item that still needs qty
+    const out = [];
+    for (const l of list) {
+      if (mappedQty(l.id)) continue;
+      const open = candidatesFor(l).filter((r) => r.qty - orderedFor(r.id, l.id) > 0.5);
+      if (open.length !== 1) continue;
+      const r = open[0];
+      out.push({ po_line_id: l.id, alloc: [{ req_line_id: r.id, qty: Math.min(lineQty(l), r.qty - orderedFor(r.id, l.id)) }] });
     }
     return out;
   }
-  async function loadGrnFile(file, wb) {
-    const g = parseGrn(wb);
-    if (!g || !g.rows) { toast("No \"GRC NO.\" and \"PO NO.\" columns found in this file."); return; }
-    grnData = { ...g, fileName: file.name, uploadedAt: new Date().toLocaleString(LOCALE, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) };
-    try { localStorage.setItem(GRN_KEY, JSON.stringify(grnData)); } catch (e) { toast("GRN register is too large to keep in this browser; it is used until you reload."); }
-    show("reminders");
-    toast(`GRN register loaded: ${int(g.rows)} receipt lines`);
-    const r = await serverCall("/api/po-file", { method: "POST", body: file, headers: { "Content-Type": "application/octet-stream", "x-file-name": encodeURIComponent(file.name) } }, true);
-    if (r) { grnData.server = true; grnData.serverAt = r.uploadedAt; try { localStorage.setItem(GRN_KEY, JSON.stringify(grnData)); } catch (e) {} renderReminders(); toast("GRN register saved on the server — the daily email uses it."); }
+  function renderMap() {
+    if (!SERVER) { $("#mapRows").innerHTML = `<tr><td colspan="7" class="empty">Mapping is stored in the database — open the app from its web address.</td></tr>`; return; }
+    const list = mapList();
+    $("#mapCount").textContent = `${int(list.length)} PO lines`;
+    const auto = singleMatches(list);
+    $("#mapAuto").textContent = `Auto-map single matches (${int(auto.length)})`; $("#mapAuto").disabled = !auto.length;
+    $("#mapRows").innerHTML = list.slice(0, 400).map((l) => {
+      const m = mappedQty(l.id), qty = lineQty(l), c = candidatesFor(l).length;
+      const isNew = String(l.firstSeen).slice(0, 10) >= iso(addDays(realToday, -7));
+      return `<tr class="click ${mapUi.sel === l.id ? "sel" : ""}" data-pl="${l.id}"><td><span class="mono">${esc(l.po)}</span>${isNew ? ` <span class="chip good">new</span>` : ""}<div class="muted small">${fmtDate(l.created)} · ${esc(l.party)}</div></td><td><span class="mono small">${esc(l.itemCode)}</span> ${esc(l.item)}${c ? `<div class="muted small">${c} requisition line${c > 1 ? "s" : ""}</div>` : ""}</td><td class="r num">${int(qty)}<div class="muted small">${esc(l.uom)}</div></td><td class="r num">${m ? int(m) : "—"}</td></tr>`;
+    }).join("") || `<tr><td colspan="4" class="empty">Nothing to map here.</td></tr>`;
+    renderMapEditor();
   }
-  function readAnyFile(f) {
-    const rd = new FileReader();
-    rd.onload = (ev) => {
-      try {
-        const wb = XLSX.read(new Uint8Array(ev.target.result), { type: "array", cellDates: true });
-        if (isGrnSheet(wb)) loadGrnFile(f, wb);
-        else if (isMapperSheet(wb)) loadMapperFile(f, wb);
-        else toast("This is neither the PO mapper sheet (PO Number + ETD) nor the GRN register (GRC NO. + PO NO.).");
-      } catch (err) { toast("Could not read this file."); }
-    };
-    rd.readAsArrayBuffer(f);
+  function renderMapEditor() {
+    const el = $("#mapEditor");
+    const l = IX.lineById.get(mapUi.sel);
+    if (!l) { el.innerHTML = `<div class="empty">Pick a PO line on the left to map it to requisition lines.</div>`; return; }
+    const existing = new Map((IX.mapsByPo.get(l.id) || []).map((m) => [m.req_line_id, m.qty]));
+    const ids = [...new Set([...candidatesFor(l).map((r) => r.id), ...existing.keys(), ...mapUi.extra])];
+    const rows = ids.map((id) => IX.reqById.get(id)).filter(Boolean);
+    el.innerHTML = `
+      <div class="panel-head"><div style="min-width:0"><h2 class="mono" style="font-size:1rem">${esc(l.po)}</h2><div class="muted small">${esc(l.party)}</div></div><button class="btn ghost" data-act="close">Close</button></div>
+      <div class="facts">
+        <div><span>Item</span><b class="mono">${esc(l.itemCode)}</b> ${esc(l.item)}</div>
+        <div><span>PO qty</span><b>${int(lineQty(l))} ${esc(l.uom)}</b></div>
+        <div><span>Received</span>${int(l.recvQty)}</div>
+        <div><span>ETD</span>${fmtDate(l.deliveryDate, true)}</div>
+        <div><span>Plan / remarks</span>${esc(l.remarks || "—")}</div>
+      </div>
+      ${rows.length ? `<div class="table-wrap"><table class="map-edit"><thead><tr><th>Requisition</th><th class="r">Required</th><th class="r">Other POs</th><th class="r">Map qty</th></tr></thead><tbody>
+        ${rows.map((r) => { const other = orderedFor(r.id, l.id), sh = IX.sheetById.get(r.sheet_id); const sub = r.item_code.toUpperCase() !== l.itemCode.toUpperCase();
+          return `<tr><td><b>${esc(sh ? sh.name : "?")}</b>${sub ? ` <span class="chip warn">${esc(r.item_code)}</span>` : ""}<div class="muted small">${esc([r.department, r.poc, r.lot, r.color].filter(Boolean).join(" · "))}</div></td><td class="r num">${int(r.qty)}</td><td class="r num">${int(other)}</td><td class="r"><input class="input qty" type="number" min="0" step="any" data-req="${r.id}" data-left="${Math.max(0, r.qty - other)}" value="${existing.get(r.id) ?? ""}" placeholder="${int(Math.max(0, r.qty - other))} left"></td></tr>`; }).join("")}
+        </tbody></table></div>` : `<div class="empty">Item ${esc(l.itemCode)} is not on any requisition. Search below to map it to another item (substitute).</div>`}
+      <div class="row" style="justify-content:space-between;margin-top:12px"><span class="small" id="mapLeft"></span><div class="row"><button class="btn" data-act="fill">Auto-fill</button><button class="btn" data-act="clear">Clear</button><button class="btn primary" data-act="save">Save mapping</button></div></div>
+      <div style="margin-top:16px"><div class="label">Map to a different item (substitute)</div><input class="input" id="subQ" type="search" placeholder="Search requisition item code or name" style="width:100%;margin-top:6px"><div class="results" id="subResults"></div></div>`;
+    updateLeft();
   }
-  function renderGrn() {
-    const p = $("#grnPanel");
-    if (!remData?.lines?.length) { p.hidden = true; return; }
-    p.hidden = false;
-    if (!grnData?.map) {
-      $("#grnInfo").innerHTML = `Upload the <b>GRN register</b> (Goods_Receive_Details export) to update Received Qty from actual receipts. It is matched on <b>PO NO.</b> + <b>BARCODE</b> (= Item Code).`;
-      $("#grnKpis").innerHTML = ""; $("#grnRows").innerHTML = ""; $("#grnTableWrap").hidden = true; $("#grnDownload").disabled = true; return;
-    }
-    const lines = applyGrn(remData.lines);
-    const matched = lines.filter((l) => l.grnQty != null), raised = lines.filter((l) => l.received > l.sheetReceived + 0.0001);
-    const keys = new Set(lines.map((l) => grnKey(l.po, l.inv))), mKeys = new Set(matched.map((l) => grnKey(l.po, l.inv)));
-    const noGrn = lines.filter((l) => l.sheetReceived > 0 && l.grnQty == null).length;
-    const over = new Set(lines.filter((l) => l.grnQty != null && l.received > (l.netQty || 0) + 0.0001).map((l) => l.po)).size;
-    $("#grnInfo").innerHTML = `GRN register <b>${esc(grnData.fileName)}</b>${grnData.printDate ? ` · printed ${fmtDate(grnData.printDate, true)}` : ""} · ${int(grnData.rows)} receipt lines · loaded ${esc(grnData.uploadedAt)}${grnData.server ? " · saved on server" : ""}`;
-    $("#grnKpis").innerHTML = [
-      ["Matched with GRN", int(mKeys.size), `of ${int(keys.size)} PO + item pairs`, ""],
-      ["Received qty raised", int(raised.length), `lines · ${int(raised.filter((l) => l.pending === 0).length)} now fully received`, raised.length ? "good" : ""],
-      ["Received in sheet, no GRN", int(noGrn), "lines — GRN may be at another stock point", noGrn ? "warn" : ""],
-      ["Received more than ordered", int(over), "POs where GRN qty is above Net PO Qty", over ? "alert" : ""],
-    ].map(tile).join("");
-    $("#grnTableWrap").hidden = !raised.length;
-    $("#grnRows").innerHTML = raised.slice(0, 300).map((l) => `<tr><td class="mono">${esc(l.po)}</td><td>${esc(l.inv)}</td><td class="wrap">${esc(l.item)}</td><td class="r num">${int(l.netQty)}</td><td class="r num">${int(l.sheetReceived)}</td><td class="r num">${int(l.grnQty)}</td><td class="r num"><b>${int(l.received)}</b></td><td class="r num">${int(l.pending)}</td><td>${fmtDate(l.grnLast, true)}</td></tr>`).join("");
-    $("#grnDownload").disabled = false;
+  function updateLeft() {
+    const l = IX.lineById.get(mapUi.sel); if (!l) return;
+    const sum = [...document.querySelectorAll("#mapEditor input[data-req]")].reduce((t, i) => t + (parseFloat(i.value) || 0), 0);
+    const left = lineQty(l) - sum;
+    $("#mapLeft").innerHTML = left > 0.5 ? `Unallocated: <b>${int(left)}</b> ${esc(l.uom)}` : left < -0.5 ? `<span style="color:var(--crit)">Over-allocated by ${int(-left)}</span>` : `<span style="color:var(--good)">Fully allocated</span>`;
   }
-  function downloadMapped() {
-    const lines = applyGrn(remData.lines);
-    const rows = lines.map((l) => ({ "PO Date": l.poDate, "PO Number": l.po, "Plan No": l.plan, "Party Name": l.party, "Item Code": l.inv, "Item Name": l.item, "Department": l.dept, "UOM": l.uom,
-      "Net PO Qty": l.netQty, "Received Qty (sheet)": l.sheetReceived, "GRN Qty": l.grnQty ?? "", "Received Qty": l.received, "Pending Qty": l.pending, "PO Status": l.status,
-      "ETD (Delivery Date)": l.etd, "Last GRN Date": l.grnLast || "", "GRN Nos": l.grnNos || "" }));
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "PO with GRN");
-    try { XLSX.writeFile(wb, `po_mapper_with_GRN_${iso(realToday)}.xlsx`); } catch (e) { toast("Download is blocked here."); }
+  async function saveMap() {
+    const l = IX.lineById.get(mapUi.sel); if (!l) return;
+    const alloc = [...document.querySelectorAll("#mapEditor input[data-req]")].map((i) => ({ req_line_id: +i.dataset.req, qty: parseFloat(i.value) || 0 })).filter((a) => a.qty > 0);
+    const by = userName(); if (!by) return;
+    try { await postJson("/api/map", { po_line_id: l.id, alloc, by }); toast(alloc.length ? `Saved: ${l.po}` : `Mapping removed: ${l.po}`); mapUi.extra = []; await reloadMaps(); }
+    catch (e) { toast(e.message); }
   }
 
+  // ---------- render: upload ----------
+  const ITEM_H = ["component icode", "barcode", "rm inv", "item code", "component item code", "icode"];
+  const QTY_PREF = ["pending", "balance to procure after swaps", "pending component to issue", "required qty", "nov requisition", "total component quantity", "grand total",
+    "sum of total component quantity", "sum of dec component quantity", "sum of component quantity", "component quantity", "required bom qty", "order qty"];
+  const FIELD_H = { item_name: (h) => (h.includes("item name") && !h.startsWith("fg")) || h === "item description", department: (h) => h === "department", poc: (h) => h === "poc",
+    color: (h) => h === "color" || h === "colour", lot: (h) => h === "lot no" || h === "batch no", channel: (h) => h === "channel", month: (h) => h === "month", remark: (h) => h === "remark" };
+  const isInv = (v) => /^INV\d+$/i.test(String(v ?? "").trim());
+  function fileKind(wb) {
+    let invCells = 0;
+    for (const name of wb.SheetNames) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null });
+      for (const r of rows.slice(0, 40)) {
+        const h = (r || []).map(normHeader);
+        if (h.includes("grc no") && h.includes("po no")) return "grn";
+        if (h.includes("po number") && h.some((x) => x.startsWith("etd"))) return "mapper";
+        if (h.some((x) => ["po number", "po no", "purchase order no"].includes(x)) && h.some((x) => ["order qty", "po pending qty", "pending qty"].includes(x))) return "po_register";
+      }
+      invCells += rows.slice(0, 60).reduce((t, r) => t + (r || []).filter(isInv).length, 0);
+    }
+    return invCells >= 3 ? "req" : null;
+  }
+  function scanReqSheet(name, rows) {
+    for (let h = 0; h < Math.min(10, rows.length); h++) {
+      const heads = (rows[h] || []).map((c) => (c instanceof Date ? c.toLocaleDateString(LOCALE, { month: "short", year: "2-digit" }) : String(c ?? "").trim()));
+      const nh = heads.map(normHeader);
+      const itemCols = nh.map((x, i) => (ITEM_H.includes(x) ? i : -1)).filter((i) => i >= 0 && rows.slice(h + 1, h + 40).some((r) => isInv(r?.[i])));
+      if (!itemCols.length) continue;
+      const body = rows.slice(h + 1);
+      const numeric = (i) => body.slice(0, 80).some((r) => typeof r?.[i] === "number");
+      const blocks = itemCols.map((c, k) => ({ item: c, start: k ? Math.floor((itemCols[k - 1] + c) / 2) + 1 : 0, end: k < itemCols.length - 1 ? Math.floor((c + itemCols[k + 1]) / 2) + 1 : heads.length }));
+      const opts = blocks.map((b) => {
+        const qtyCols = [];
+        for (let i = b.start; i < b.end; i++) if (i !== b.item && heads[i] && numeric(i)) qtyCols.push(i);
+        let qty = -1;
+        for (const p of QTY_PREF) { const i = qtyCols.find((j) => nh[j] === p); if (i !== undefined) { qty = i; break; } }
+        if (qty < 0) qty = qtyCols[qtyCols.length - 1] ?? -1;
+        return { ...b, qtyCols, qty };
+      });
+      return { name, rows, h, heads, nh, opts, pick: 0, include: opts.some((o) => o.qty >= 0) };
+    }
+    return { name, rows, skip: true };
+  }
+  function reqRowsFor(sc) {
+    const o = sc.opts[sc.pick]; if (!o || o.qty < 0) return [];
+    const field = {};
+    for (const [k, test] of Object.entries(FIELD_H)) {
+      let best = -1;
+      for (let i = o.start; i < o.end; i++) if (i !== o.item && test(sc.nh[i]) && (best < 0 || Math.abs(i - o.item) < Math.abs(best - o.item))) best = i;
+      field[k] = best;
+    }
+    const seen = new Map(), out = [];
+    sc.rows.slice(sc.h + 1).forEach((r, n) => {
+      if (!r || !isInv(r[o.item])) return;
+      const qty = parseNum(r[o.qty]); if (!(qty > 0)) return;
+      const code = String(r[o.item]).trim().toUpperCase(), seq = (seen.get(code) || 0) + 1; seen.set(code, seq);
+      const g = (k) => (field[k] >= 0 && r[field[k]] != null ? String(r[field[k]]).trim() : null);
+      out.push({ item_code: code, seq, line_no: sc.h + n + 2, item_name: g("item_name"), department: g("department"), poc: g("poc"), color: g("color"), lot: g("lot"), channel: g("channel"), month: g("month"), remark: g("remark"), qty });
+    });
+    return out;
+  }
+  let reqImport = null;
+  function openReqImport(fileName, wb) {
+    reqImport = { fileName, sheets: wb.SheetNames.map((n) => scanReqSheet(n.trim(), XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: null }))) };
+    renderReqImport();
+  }
+  function renderReqImport() {
+    const p = $("#reqImport"); p.hidden = !reqImport; if (!reqImport) return;
+    $("#riTitle").textContent = reqImport.fileName;
+    $("#riRows").innerHTML = reqImport.sheets.map((sc, i) => {
+      if (sc.skip) return `<tr><td></td><td>${esc(sc.name)}</td><td colspan="3" class="muted small">No item codes found — skipped (summary or pivot sheet)</td></tr>`;
+      const o = sc.opts[sc.pick], n = reqRowsFor(sc).length;
+      return `<tr><td><input type="checkbox" data-ri="${i}" ${sc.include ? "checked" : ""}></td><td><b>${esc(sc.name)}</b></td>
+        <td>${sc.opts.length > 1 ? `<select class="input" data-ri-item="${i}">${sc.opts.map((x, k) => `<option value="${k}" ${k === sc.pick ? "selected" : ""}>${esc(sc.heads[x.item])} (column ${x.item + 1})</option>`).join("")}</select>` : esc(sc.heads[o.item])}</td>
+        <td><select class="input" data-ri-qty="${i}">${o.qtyCols.map((c) => `<option value="${c}" ${c === o.qty ? "selected" : ""}>${esc(sc.heads[c])}</option>`).join("") || `<option>none</option>`}</select></td>
+        <td class="r num">${int(n)}</td></tr>`;
+    }).join("");
+  }
+  async function saveReqImport() {
+    const list = reqImport.sheets.filter((x) => !x.skip && x.include);
+    if (!list.length) { toast("Tick at least one sheet."); return; }
+    const btn = $("#riSave"); btn.disabled = true;
+    let done = 0;
+    try {
+      for (const sc of list) {
+        const rows = reqRowsFor(sc); if (!rows.length) continue;
+        const o = sc.opts[sc.pick];
+        btn.textContent = `Saving ${++done} of ${list.length}…`;
+        await postJson("/api/req-sheet", { name: sc.name, file_name: reqImport.fileName, item_col: sc.heads[o.item], qty_col: sc.heads[o.qty], rows });
+      }
+      toast(`Saved ${done} requisitions`); reqImport = null; renderReqImport(); await loadServer(true); show("reqs");
+    } catch (e) { toast(e.message); }
+    btn.disabled = false; btn.textContent = "Save requisitions";
+  }
+  const KIND_LABEL = { po_register: "PO register", grn: "GRN register", mapper: "PO mapper sheet", req: "Requisition workbook" };
+  function renderUpload() {
+    renderReqImport();
+    $("#logNote").textContent = SERVER ? "PO and GRN registers from the daily emails are imported automatically" : "Opened as a local file — only a PO register can be loaded";
+    const log = SERVER ? srv.log : state.imports.slice().reverse().map((i) => ({ kind: "po_register", file_name: i.name, status: "imported", detail: `${int(i.lines)} lines · ${int(i.pos)} POs`, received_at: i.at, sender: null }));
+    $("#importLog").innerHTML = log.length ? log.map((i) => `<div class="list-item"><div><b>${esc(KIND_LABEL[i.kind] || "File")}</b> <span class="muted">${esc(i.file_name || "")}</span><div class="muted small">${esc(i.detail || "")}</div></div><div class="row">${i.sender ? `<span class="chip">email</span>` : ""}<span class="chip ${i.status === "failed" ? "crit" : "good"}">${esc(i.status)}</span><span class="muted small">${esc(String(i.received_at).replace("T", " ").slice(0, 16))}</span></div></div>`).join("") : `<div class="empty">Nothing imported yet.</div>`;
+  }
+  function localImport(fileName, wb) {
+    const r = parseWorkbook(wb);
+    if (!r || !r.lines.length) { toast("No PO lines found in this file."); return; }
+    const k = kpis(aggregate(r.lines));
+    state.lines = r.lines;
+    state.meta = { fileName, reportDate: r.reportDate || iso(realToday), company: r.company, uploadedAt: new Date().toLocaleString(LOCALE) };
+    state.imports.push({ at: state.meta.uploadedAt, name: fileName, reportDate: state.meta.reportDate, pos: k.count, lines: k.lines, value: k.value });
+    state.imports = state.imports.slice(-20);
+    Object.keys(filt).forEach((x) => (filt[x] = ""));
+    const ok = save(); fillFilters(); renderAll();
+    toast(ok ? `Loaded ${int(k.count)} POs` : "Loaded. Too large to keep in this browser, so upload again after a reload.");
+  }
+  function readFile(file) {
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      let wb;
+      try { wb = XLSX.read(new Uint8Array(e.target.result), { type: "array", cellDates: true }); } catch (err) { toast("Could not read this file."); return; }
+      const kind = fileKind(wb);
+      if (!kind) { toast("Not recognised. Expected a PO register, GRN register, PO mapper sheet or requisition workbook."); return; }
+      if (kind === "req") { if (!SERVER) { toast("Requisitions need the online app."); return; } openReqImport(file.name, wb); return; }
+      if (!SERVER) { if (kind === "po_register") localImport(file.name, wb); else toast("This file needs the online app."); return; }
+      toast(`Importing ${KIND_LABEL[kind]}…`);
+      try {
+        const r = await api("/api/import", { method: "POST", body: file, headers: { "Content-Type": "application/octet-stream", "x-file-name": encodeURIComponent(file.name) } });
+        toast(`${r.label}: ${r.detail}`); await loadServer(true);
+      } catch (err) { toast(err.message); await loadServer(true); }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  // ---------- ETD reminders (open PO lines, received qty includes the GRN register) ----------
+  const rem = { days: 7, dept: "", q: "", overdue: true };
   function remLines() {
-    if (remData?.lines?.length) return { src: "mapper", lines: applyGrn(remData.lines) };
-    // Fallback: the PO register (delivery date as ETD)
-    return { src: "register", lines: state.lines.map((l) => ({ po: l.po, party: l.party, inv: l.itemCode, item: l.item, dept: l.dept, uom: l.uom,
-      pending: l.pendingQty, status: STATUS_LABEL[l.status], etd: l.deliveryDate, closed: l.status === "Closed" })) };
+    return state.lines.map((l) => ({ po: l.po, party: l.party, inv: l.itemCode, item: l.item, dept: l.dept, uom: l.uom, pending: l.pendingQty, status: STATUS_LABEL[l.status], etd: l.deliveryDate, closed: l.status === "Closed" }));
   }
   function remPick() {
     const today = iso(realToday), end = iso(addDays(realToday, rem.days));
     const q = rem.q.toLowerCase();
     const due = [], od = [];
-    for (const l of remLines().lines) {
+    for (const l of remLines()) {
       if (!(l.pending > 0) || !l.etd || l.closed || /total received|cancel|closed/i.test(l.status)) continue;
       if (rem.dept && l.dept !== rem.dept) continue;
       if (q && ![l.po, l.party, l.item, l.inv].some((v) => String(v || "").toLowerCase().includes(q))) continue;
@@ -1172,11 +1273,7 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
     }).join("");
   }
   function renderReminders() {
-    const src = remLines();
-    $("#remSource").innerHTML = src.src === "mapper"
-      ? `PO mapper sheet <b>${esc(remData.fileName)}</b> · loaded ${esc(remData.uploadedAt)} · ${int(remData.lines.length)} lines${remData.server ? " · saved on server for the daily email" : ""}`
-      : state.lines.length ? `Using the PO register (Delivery Date as ETD). Upload the PO mapper sheet to use its ETD column.` : `No data yet — upload the PO mapper Excel (the sheet with the <b>ETD (Delivery Date)</b> column).`;
-    const depts = [...new Set(src.lines.map((l) => l.dept))].filter(Boolean).sort();
+    const depts = [...new Set(state.lines.map((l) => l.dept))].filter(Boolean).sort();
     $("#remDept").innerHTML = `<option value="">All departments</option>` + depts.map((d) => `<option ${d === rem.dept ? "selected" : ""} value="${esc(d)}">${esc(d)}</option>`).join("");
     document.querySelectorAll("#remDays button").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.days === rem.days));
     const r = remPick();
@@ -1192,13 +1289,12 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
     $("#remDue").innerHTML = remRows(r.duePos, r.today);
     $("#remOverduePanel").hidden = !rem.overdue;
     $("#remOd").innerHTML = remRows(r.odPos, r.today);
-    renderGrn();
   }
   function remCount() { const s = { ...rem }; Object.assign(rem, { days: 7, dept: "", q: "" }); const n = remPick().duePos.length; Object.assign(rem, s); return n; }
   function remCsv() {
     const r = remPick();
-    const rows = [["Bucket", "ETD", "Days", "PO Number", "Supplier", "Department", "Item Code", "Item Name", "UOM", "Pending Qty", "PO Status", "GRN Qty", "Last GRN Date"]];
-    for (const [b, arr] of [["Due", r.due], ...(rem.overdue ? [["Overdue", r.od]] : [])]) for (const l of arr) rows.push([b, l.etd, daysBetween(r.today, l.etd), l.po, l.party, l.dept, l.inv, l.item, l.uom, l.pending, l.status, l.grnQty ?? "", l.grnLast || ""]);
+    const rows = [["Bucket", "ETD", "Days", "PO Number", "Supplier", "Department", "Item Code", "Item Name", "UOM", "Pending Qty", "PO Status"]];
+    for (const [b, arr] of [["Due", r.due], ...(rem.overdue ? [["Overdue", r.od]] : [])]) for (const l of arr) rows.push([b, l.etd, daysBetween(r.today, l.etd), l.po, l.party, l.dept, l.inv, l.item, l.uom, l.pending, l.status]);
     return "﻿" + rows.map((x) => x.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
   }
   function remText() {
@@ -1207,8 +1303,6 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
     return [`PO ETD reminder – ${fmtDate(r.today, true)}`, "", `DUE IN NEXT ${rem.days} DAYS (${r.duePos.length} POs)`, ...(r.duePos.map(line).length ? r.duePos.map(line) : ["None"]),
       ...(rem.overdue ? ["", `OVERDUE (${r.odPos.length} POs)`, ...(r.odPos.length ? r.odPos.map(line) : ["None"])] : [])].join("\n");
   }
-  ["#remFile", "#grnFile"].forEach((id) => $(id).addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) readAnyFile(f); }));
-  $("#grnDownload").addEventListener("click", downloadMapped);
   $("#remDays").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { rem.days = +b.dataset.days; renderReminders(); } });
   $("#remDept").addEventListener("change", (e) => { rem.dept = e.target.value; renderReminders(); });
   $("#remQ").addEventListener("input", (e) => { rem.q = e.target.value; renderReminders(); });
@@ -1217,36 +1311,13 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
   $("#remCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(remText()); toast("Copied"); } catch (e) { toast("Copy is blocked here — use Download CSV"); } });
   $("#remSend").addEventListener("click", async (e) => {
     const btn = e.currentTarget; btn.disabled = true; btn.textContent = "Sending…";
-    if (remData?.lines?.length && !remData.server) toast("Upload the PO mapper sheet again so the server has it.");
-    const r = await serverCall("/api/send-reminder", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ days: rem.days, dept: rem.dept, overdue: rem.overdue }) });
+    let r = null;
+    try { r = SERVER ? await postJson("/api/send-reminder", { days: rem.days, dept: rem.dept, overdue: rem.overdue }) : null; if (!SERVER) toast("Emails are sent by the online app."); }
+    catch (err) { toast(err.message); }
     btn.disabled = false; btn.textContent = "Send email now";
-    if (r) { $("#remSendInfo").textContent = `Sent ${r.sent.length} email(s) at ${new Date().toLocaleTimeString(LOCALE)} — ${r.sent.map((m) => m.subject + " → " + m.to.join(", ")).join(" | ")}`; toast("Reminder email sent"); }
+    if (r && r.note) toast(r.note);
+    else if (r) { $("#remSendInfo").textContent = `Sent ${r.sent.length} email(s) at ${new Date().toLocaleTimeString(LOCALE)} — ${r.sent.map((m) => m.subject + " → " + m.to.join(", ")).join(" | ")}`; toast("Reminder email sent"); }
   });
-  async function syncFromServer() { // a teammate's upload becomes visible to everyone
-    if (location.protocol === "file:") return;
-    for (const kind of ["mapper", "grn"]) {
-      const meta = await serverCall(`/api/po-file?kind=${kind}&meta=1`, {}, true);
-      const cur = kind === "grn" ? grnData : remData;
-      if (!meta || !meta.url || (cur?.server && cur.serverAt === meta.uploadedAt)) continue;
-      try {
-        const res = await fetch(meta.url, { headers: { "x-portal-key": portalKey() } }); if (!res.ok) continue;
-        const wb = XLSX.read(new Uint8Array(await res.arrayBuffer()), { type: "array", cellDates: true });
-        const when = new Date(meta.uploadedAt).toLocaleString(LOCALE);
-        if (kind === "grn") {
-          const g = parseGrn(wb); if (!g) continue;
-          grnData = { ...g, fileName: meta.fileName, uploadedAt: when, server: true, serverAt: meta.uploadedAt };
-          try { localStorage.setItem(GRN_KEY, JSON.stringify(grnData)); } catch (e) {}
-        } else {
-          const lines = parseMapper(wb); if (!lines) continue;
-          remData = { fileName: meta.fileName, uploadedAt: when, lines, server: true, serverAt: meta.uploadedAt };
-          try { localStorage.setItem(REM_KEY, JSON.stringify(remData)); } catch (e) {}
-        }
-        renderAll();
-      } catch (e) {}
-    }
-  }
-
-
   // ---------- filters ----------
   function fillFilters() {
     const opts = (el, label, vals, fmt = (v) => v) => {
@@ -1261,37 +1332,43 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
   }
 
   // ---------- tabs ----------
-  const TABS = ["overview", "register", "requisition", "reminders", "tracker", "upload"];
+  const TABS = ["overview", "register", "reqs", "map", "reminders", "tracker", "upload"];
   const PAGE = {
     overview: ["Overview", "Open orders, pending value and delays at a glance"],
     register: ["PO register", "Every purchase order with its item lines"],
-    requisition: ["Requisitions", "Requisition-wise, month-wise totals"],
+    reqs: ["Requisitions", "What each requisition still needs: required, ordered, received"],
+    map: ["Map POs", "Link each PO line to the requisition it was bought for"],
     reminders: ["ETD reminders", "POs whose ETD is coming up, and those already late — emailed every morning"],
-    tracker: ["My PO tracker", "The POs you follow, with their change history"],
-    upload: ["Upload Excel", "PO register export or the PO mapper sheet"],
+    tracker: ["My PO tracker", "The POs you follow"],
+    upload: ["Upload", "Add a file by hand — the daily PO and GRN emails come in by themselves"],
   };
+  const FILTER_TABS = ["overview", "register"];
   let current = "overview";
   function show(tab) {
     current = TABS.includes(tab) ? tab : "overview";
-    document.querySelectorAll("[data-view]").forEach((s) => (s.hidden = s.dataset.view !== current));
-    document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === current));
-    $("#filters").hidden = !["overview", "register", "requisition"].includes(current);
-    try { localStorage.setItem(STORE_KEY + ".tab", current); } catch (e) {}
+    try { localStorage.setItem(STORE_KEY + ".tab", current); history.replaceState(null, "", "#" + current); } catch (e) {}
     renderAll();
   }
   function renderAll() {
+    document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === current));
     $("#cnt-track").textContent = state.watch.length || "";
-    const nRem = remCount(); $("#cnt-rem").textContent = nRem || "";
+    $("#cnt-rem").textContent = remCount() || "";
+    $("#cnt-map").textContent = SERVER && srv.ready ? needsCount() || "" : "";
     $("#pageTitle").textContent = PAGE[current][0]; $("#pageSub").textContent = PAGE[current][1];
-    const noData = !state.lines.length && ["overview", "register", "requisition"].includes(current);
-    $("#emptyState").hidden = !noData;
-    document.querySelectorAll("[data-view]").forEach((sec) => (sec.hidden = sec.dataset.view !== current || noData));
-    $("#filters").hidden = noData || !["overview", "register", "requisition"].includes(current);
+    const loading = SERVER && !srv.ready;
+    const noData = !state.lines.length && ["overview", "register", "map", "reminders"].includes(current);
+    $("#emptyState").hidden = !noData && !loading;
+    $("#emptyState").querySelector("h2").textContent = loading ? "Loading…" : "No PO data yet";
+    $("#emptyText").hidden = loading; $("#emptyState").querySelector("button").hidden = loading;
+    document.querySelectorAll("[data-view]").forEach((sec) => (sec.hidden = sec.dataset.view !== current || noData || loading));
+    $("#filters").hidden = noData || loading || !FILTER_TABS.includes(current);
     const n = new Set(state.lines.map((l) => l.po)).size;
-    $("#syncInfo").textContent = n ? `Register: ${int(n)} POs · report ${fmtDate(asOf(), true)}` : "Register: not uploaded yet";
+    $("#syncInfo").textContent = loading ? "Loading…" : n ? `${int(n)} POs · ${int(srv.reqSheets.length)} requisitions` : "No PO data yet";
+    if (loading) return;
     if (current === "overview") renderOverview();
     if (current === "register") renderRegister();
-    if (current === "requisition") renderRequisition();
+    if (current === "reqs") renderReqs();
+    if (current === "map") renderMap();
     if (current === "tracker") renderTracker();
     if (current === "reminders") renderReminders();
     if (current === "upload") renderUpload();
@@ -1299,7 +1376,21 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
 
   // ---------- events ----------
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("button, tr[data-expand], tr[data-rq]"); if (!t) return;
+    const t = e.target.closest("button, tr[data-expand], tr[data-sheet], tr[data-pl], #subResults button"); if (!t) return;
+    if (t.dataset.sheet) { reqUi.sheet = t.dataset.sheet; reqUi.q = ""; $("#reqQ").value = ""; renderReqs(); return; }
+    if (t.dataset.pl) { mapUi.sel = +t.dataset.pl; mapUi.extra = []; renderMap(); return; }
+    if (t.dataset.addreq) { mapUi.extra.push(+t.dataset.addreq); renderMapEditor(); return; }
+    if (t.dataset.act === "close") { mapUi.sel = null; renderMap(); return; }
+    if (t.dataset.act === "clear") { document.querySelectorAll("#mapEditor input[data-req]").forEach((i) => (i.value = "")); updateLeft(); return; }
+    if (t.dataset.act === "fill") {
+      const l = IX.lineById.get(mapUi.sel); let left = lineQty(l);
+      const inputs = [...document.querySelectorAll("#mapEditor input[data-req]")];
+      inputs.forEach((i) => (left -= parseFloat(i.value) || 0));
+      for (const i of inputs) { if (left <= 0) break; if (parseFloat(i.value)) continue; const take = Math.min(left, +i.dataset.left); if (take > 0) { i.value = Math.round(take * 1000) / 1000; left -= take; } }
+      if (left > 0 && inputs.length) { const last = inputs[inputs.length - 1]; last.value = Math.round(((parseFloat(last.value) || 0) + left) * 1000) / 1000; }
+      updateLeft(); return;
+    }
+    if (t.dataset.act === "save") { saveMap(); return; }
     if (t.dataset.tab) { show(t.dataset.tab); return; }
     if (t.dataset.watch !== undefined && t.dataset.watch) {
       e.stopPropagation();
@@ -1308,7 +1399,6 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
       save(); renderAll(); toast(state.watch.includes(po) ? `Tracking ${po}` : `Stopped tracking ${po}`); return;
     }
     if (t.dataset.unwatch) { state.watch = state.watch.filter((x) => x !== t.dataset.unwatch); save(); renderAll(); return; }
-    if (t.dataset.rq) { const k = t.dataset.rq; rqOpen.has(k) ? rqOpen.delete(k) : rqOpen.add(k); renderRequisition(); return; }
     if (t.dataset.expand) { const po = t.dataset.expand; expanded.has(po) ? expanded.delete(po) : expanded.add(po); renderRegister(); return; }
     if (t.hasAttribute("data-goto-overdue")) { $("#fStatus").value = "overdue"; $("#fSort").value = "pending"; show("register"); return; }
   });
@@ -1337,7 +1427,48 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
   ["#fSite", "#fDept", "#fParty", "#fBy"].forEach((s) => $(s).addEventListener("change", onFilter));
   $("#fClear").addEventListener("click", () => { Object.keys(filt).forEach((x) => (filt[x] = "")); fillFilters(); renderAll(); });
   ["#q", "#fStatus", "#fSort"].forEach((s) => $(s).addEventListener("input", () => { regLimit = 150; renderRegister(); }));
-  ["#rq", "#rqMetric", "#rqBy"].forEach((s) => $(s).addEventListener("input", renderRequisition));
+  // requisitions
+  $("#reqBack").addEventListener("click", () => { reqUi.sheet = null; renderReqs(); });
+  $("#reqQ").addEventListener("input", (e) => { reqUi.q = e.target.value; renderReqs(); });
+  $("#reqShow").addEventListener("change", (e) => { reqUi.show = e.target.value; renderReqs(); });
+  $("#reqXlsx").addEventListener("click", reqXlsx);
+  let delArmed = false;
+  $("#reqDelete").addEventListener("click", async (e) => {
+    const x = IX.sheetById.get(reqUi.sheet); if (!x) return;
+    if (!delArmed) { delArmed = true; e.target.textContent = "Click again to delete"; e.target.classList.add("danger"); setTimeout(() => { delArmed = false; e.target.textContent = "Delete sheet"; e.target.classList.remove("danger"); }, 4000); return; }
+    delArmed = false; e.target.textContent = "Delete sheet"; e.target.classList.remove("danger");
+    try { await api(`/api/req-sheet?id=${x.id}`, { method: "DELETE" }); toast(`Deleted ${x.name}`); reqUi.sheet = null; await loadServer(true); } catch (err) { toast(err.message); }
+  });
+  // map POs
+  $("#mapFilter").addEventListener("change", (e) => { mapUi.filter = e.target.value; renderMap(); });
+  $("#mapQ").addEventListener("input", (e) => { mapUi.q = e.target.value; renderMap(); });
+  $("#mapNew").addEventListener("change", (e) => { mapUi.newOnly = e.target.checked; renderMap(); });
+  $("#mapEditor").addEventListener("input", (e) => {
+    if (e.target.matches("input[data-req]")) { updateLeft(); return; }
+    if (e.target.id !== "subQ") return;
+    const q = e.target.value.trim().toLowerCase();
+    const hits = q.length < 2 ? [] : srv.reqLines.filter((r) => r.item_code.toLowerCase().includes(q) || String(r.item_name || "").toLowerCase().includes(q)).slice(0, 30);
+    $("#subResults").innerHTML = hits.map((r) => `<button type="button" data-addreq="${r.id}"><span class="mono small">${esc(r.item_code)}</span> ${esc(r.item_name || "")} · <b>${esc(IX.sheetById.get(r.sheet_id)?.name || "")}</b> · ${int(r.qty)}</button>`).join("");
+  });
+  let autoArmed = false;
+  $("#mapAuto").addEventListener("click", async (e) => {
+    const list = singleMatches(mapList()); if (!list.length) return;
+    if (!autoArmed) { autoArmed = true; e.target.textContent = `Click again to map ${list.length} lines`; setTimeout(() => { autoArmed = false; renderMap(); }, 4000); return; }
+    autoArmed = false;
+    const by = userName(); if (!by) return;
+    try { for (let i = 0; i < list.length; i += 200) await postJson("/api/map", list.slice(i, i + 200).map((x) => ({ ...x, by }))); toast(`Mapped ${list.length} PO lines`); await reloadMaps(); }
+    catch (err) { toast(err.message); }
+  });
+  // upload: requisition workbook preview
+  $("#riRows").addEventListener("change", (e) => {
+    const t = e.target, sc = reqImport && reqImport.sheets[+(t.dataset.ri ?? t.dataset.riItem ?? t.dataset.riQty)]; if (!sc) return;
+    if (t.dataset.ri !== undefined) sc.include = t.checked;
+    if (t.dataset.riItem !== undefined) sc.pick = +t.value;
+    if (t.dataset.riQty !== undefined) sc.opts[sc.pick].qty = +t.value;
+    renderReqImport();
+  });
+  $("#riCancel").addEventListener("click", () => { reqImport = null; renderReqImport(); });
+  $("#riSave").addEventListener("click", saveReqImport);
   $("#regMore").addEventListener("click", () => { regLimit += 300; renderRegister(); });
 
   const drop = $("#drop");
@@ -1345,15 +1476,6 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
   ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
   drop.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) readFile(f); });
   $("#fileInput").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) readFile(f); e.target.value = ""; });
-  $("#doImport").addEventListener("click", () => pending && applyImport());
-  $("#cancelImport").addEventListener("click", () => { pending = null; renderUpload(); });
-  let resetArmed = false;
-  $("#resetBtn").addEventListener("click", (e) => {
-    if (!resetArmed) { resetArmed = true; e.target.textContent = "Click again to clear all data"; e.target.classList.add("danger"); setTimeout(() => { resetArmed = false; e.target.textContent = "Clear all data"; e.target.classList.remove("danger"); }, 4000); return; }
-    try { localStorage.removeItem(STORE_KEY); } catch (err) {}
-    state = load(); resetArmed = false; e.target.textContent = "Clear all data"; e.target.classList.remove("danger");
-    fillFilters(); renderAll(); toast("All data cleared.");
-  });
 
   // ---------- boot ----------
   state = load();
@@ -1363,7 +1485,7 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
   try { start = localStorage.getItem(STORE_KEY + ".tab") || start; } catch (e) {}
   if (TABS.includes(location.hash.slice(1))) start = location.hash.slice(1);
   show(start);
-  syncFromServer();
+  loadServer();
   const savedTheme = (() => { try { return localStorage.getItem("podesk.theme"); } catch (e) { return null; } })();
   if (savedTheme) document.documentElement.dataset.theme = savedTheme;
   $("#themeBtn").addEventListener("click", () => {

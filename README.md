@@ -1,69 +1,57 @@
-# PO Tracking Desk (prototype)
+# PO Tracking Desk
 
-A single-page purchase-order dashboard built around the ERP **Purchase_Order_Report_New** Excel export. Open `index.html` in a browser; there is no build step.
+Purchase-order tracking for requisitions: what each requisition needs, which POs were raised for it, what has been received, and which POs are due or late. Runs on **Vercel**, keeps its data in **Supabase** (the PoTracker project), sends mail with **Resend**.
 
-## Tabs
+## How data comes in
 
-| Tab | What it does |
-| --- | --- |
-| **Overview** | KPIs: total POs, PO value, open POs, pending value, overdue POs, received % (by value), cancelled value, POs whose validity is ending. Also: status by count and value, pending value by delay, top suppliers and departments by pending value, overdue and due-in-7-days lists, **department-wise** table (POs, lines, order qty per UOM, net amount, received, pending, overdue), **orders placed by** table, and a site summary. |
-| **PO register** | Every PO with search, status filter (New / Partial / Received-cancelled / Overdue) and sorting. Click a row to see its item lines. |
-| **Requisitions** | POs grouped by requisition (the PO Remarks text) with one column per month (PO date or delivery date). Switch between net amount, pending value, received value, number of POs or lines. Click a requisition to see its POs. |
-| **ETD reminders** | Upload the **PO mapper** sheet (the one with the `ETD (Delivery Date)` column). Shows POs whose ETD falls in the next 3 / 7 / 14 / 30 days and POs already past ETD with quantity pending, by department. Download CSV, copy as text, or **Send email now**. |
-| **My PO tracker** | Type full PO numbers or just the serial (`1312`, `HSB 497`). Each card shows status, delivery and validity alerts, received / cancelled / pending value, item lines, and change history across uploads. |
-| **Upload Excel** | Drop the export as it comes from the ERP. Title rows and the totals row are skipped. Each upload replaces the register (the export is a full snapshot). |
+| Data | How | Where it goes |
+| --- | --- | --- |
+| Requisitions (RM mapper workbook) | Uploaded **once** on the Upload page; each sheet becomes one requisition. Re-uploading a sheet updates it and keeps its mappings. | `pd_req_sheet`, `pd_req_line` |
+| PO register (ERP *Purchase_Order_Report_New*) | **Daily email** → Gmail script → app. New PO lines show up as "new" on **Map POs**. Can also be uploaded by hand. | `pd_po_line` |
+| PO mapper sheet | Optional, once at the start: loads its PO lines and the mappings it already has (column *Requisition Sheet*). | `pd_po_line`, `pd_po_map` |
+| GRN register (*Goods_Receive_Details*) | **Daily email** → Gmail script → app. | shared `grn` table |
+| Mappings | People on **Map POs**: each PO line is split over requisition lines. | `pd_po_map` |
 
-Filters for **site, department, supplier and ordered by** (the "Created By" column) apply to Overview and PO register.
+The Upload page recognises the file type from its columns.
+
+## Pages
+
+- **Overview / PO register** — open orders, pending value, delays, every PO with its lines.
+- **Requisitions** — per sheet: lines fully ordered, partly ordered, not ordered, received. Open a sheet to see each line's required / ordered / received / to-order qty and its POs; download as Excel.
+- **Map POs** — PO lines whose item is on a requisition but not mapped yet (newest first). Pick one, enter how much goes to each requisition line (or *Auto-fill*), save. *Auto-map single matches* maps every line whose item is on exactly one open requisition line. A different item can be picked as a substitute.
+- **ETD reminders** — POs with ETD in the next 3/7/14/30 days and overdue ones; *Send email now*.
+- **My PO tracker** — POs you follow.
+- **Upload** — drop any of the files above; shows recent imports, including the ones from email.
 
 ## How the numbers are worked out
 
-- A PO is **open** when its status is New or Partial Received and some quantity is still pending.
-- **Pending / received / cancelled value** = line Net Amount × (that qty ÷ Order Qty).
-- **Overdue** = open PO whose earliest pending line's Delivery Date is before the report's Print Date.
-- Order qty is summed per UOM, since PCS, MTR, KG etc. can't be added together.
+- **Received qty** = the larger of the PO register's received qty and the GRN total for the same PO NO. + item code (BARCODE). Extra GRN qty fills that item's lines in order, up to each line's ordered qty.
+- A requisition line's **received** = the received qty of its PO lines, shared over each PO line's mappings in the order they were made.
+- **Overdue** = open PO line whose Delivery Date (ETD) has passed.
 
-## Received qty from the GRN register
+## Setup
 
-Upload the **Goods_Receive_Details** (GRN register) export on the ETD reminders page or the Upload page; the file type is detected from its columns.
-
-- Matched on **PO NO.** + **BARCODE** (GRN) = **PO Number** + **Item Code** (PO mapper). GRN **QTY** is summed per PO + item.
-- **Received Qty = the larger of the sheet's received qty and the GRN total**, so a GRN can only lower the pending qty. When a PO has the same item on several lines, the extra GRN qty fills them in order up to each line's Net PO Qty.
-- Pending Qty = Net PO Qty − Received Qty. The reminder lists and the daily email use these updated numbers.
-- **Download PO sheet with GRN** gives the mapper sheet with `Received Qty (sheet)`, `GRN Qty`, `Received Qty`, `Pending Qty`, `Last GRN Date` and `GRN Nos`.
-- The panel also counts lines received in the sheet with no GRN row (often a stock point the GRN export doesn't cover) and POs where GRN qty is above the ordered qty.
-
-## Daily ETD reminder email (Vercel + Resend)
-
-The site runs on Vercel. `api/` holds three serverless functions:
-
-| Route | What it does |
-| --- | --- |
-| `POST /api/po-file` | Stores the uploaded PO mapper or GRN register Excel in a **private** Vercel Blob store (called by the portal on upload). `GET ?kind=mapper\|grn` returns it, so every teammate sees the latest files. |
-| `POST /api/send-reminder` | The **Send email now** button. |
-| `GET /api/cron-reminder` | Run by Vercel Cron every day at 02:17 UTC (07:47 IST), see `vercel.json`. Mails POs whose ETD is in the next 7 days plus overdue ones, with the full line list attached as CSV. |
-
-Environment variables (Vercel → Project → Settings → Environment Variables):
+1. **Database** — the tables (`pd_*`) and functions are already created in the Supabase project *PoTracker*.
+2. **Vercel** — import this repository at vercel.com/new. Environment variables:
 
 | Name | Value |
 | --- | --- |
-| `RESEND_API_KEY` | API key from resend.com |
-| `MAIL_FROM` | e.g. `PO Desk <po@yourdomain.com>` — domain verified in Resend. For a first test, `onboarding@resend.dev` works but only mails your own Resend account address. |
-| `MAIL_TO` | Who gets the full reminder, comma-separated |
-| `MAIL_CC` | Optional |
-| `RECIPIENTS_BY_DEPT` | Optional JSON, each department also gets its own mail: `{"Label":"a@x.com","Runner":"b@x.com,c@x.com"}` |
-| `REMIND_DAYS` | Optional, default `7` |
-| `PORTAL_KEY` | Recommended. A password the portal asks for once before uploading or sending; without it anyone with the link can trigger mails. |
-| `CRON_SECRET` | Recommended. Vercel sends it with cron calls so nobody else can trigger the daily run. |
-| `BLOB_READ_WRITE_TOKEN` | Added automatically when you connect a Blob store to the project (Storage → Create → Blob). |
+| `SUPABASE_URL` | `https://zpuhlgjuoqrxcakeyhbg.supabase.co` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API keys → `service_role` (secret) |
+| `PORTAL_KEY` | A password for the app; asked once per browser and used by the Gmail script |
+| `RESEND_API_KEY` | From resend.com |
+| `MAIL_FROM` | e.g. `PO Desk <po@yourdomain.com>` on a domain verified in Resend |
+| `MAIL_TO` | Who gets the daily reminder, comma-separated |
+| `MAIL_CC`, `RECIPIENTS_BY_DEPT`, `REMIND_DAYS`, `APP_URL` | Optional. `RECIPIENTS_BY_DEPT` is JSON like `{"Label":"a@x.com"}`; `APP_URL` puts a "Map them" link in the email |
+| `CRON_SECRET` | Recommended; Vercel sends it with the daily cron call |
 
-## Prototype notes
+3. **Gmail** — set up `gmail/podesk-mail-import.gs` as a Google Apps Script in the mailbox that receives the ERP emails (steps are at the top of the file).
 
-- The PO register stays in the browser (localStorage). Only the PO mapper sheet is sent to the server (private Blob), for the reminder email.
+The daily reminder runs at 07:47 IST (`vercel.json`) and also lists how many PO lines still need mapping.
+
+## Code
+
+- `index.html` — the whole front end (no build step).
+- `api/` — `import` (Excel files from the portal or Gmail), `state` (data for the portal), `map`, `req-sheet`, `send-reminder`, `cron-reminder`.
+- `lib/` — `parse.js` (Excel readers), `importer.js`, `db.js` (Supabase), `reminder.js` (email).
 - Excel files are git-ignored: this repository is public, so never commit PO data.
-- There is no built-in data: the dashboard is empty until you upload the export.
-
-## Next steps for production
-
-1. Database + API so everyone sees the same register and each user keeps their own tracker list.
-2. Scheduled import of the ERP export (or a direct ERP connection) instead of manual uploads.
-3. Alerts when a tracked PO goes overdue or its validity is about to end (ETD reminder email is done; see above).

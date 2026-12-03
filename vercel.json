@@ -1,4 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": { "api/*.js": { "maxDuration": 60 } },
   "crons": [{ "path": "/api/cron-reminder", "schedule": "17 2 * * *" }]
 }

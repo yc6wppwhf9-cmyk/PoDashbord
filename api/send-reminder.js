@@ -1,5 +1,6 @@
 // "Send email now" button on the ETD reminders page.
-import { checkPortalKey, runReminder } from "../lib/reminder.js";
+import { checkPortalKey } from "../lib/db.js";
+import { runReminder } from "../lib/reminder.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
