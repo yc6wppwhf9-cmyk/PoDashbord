@@ -1,0 +1,7 @@
+# PO data must not be committed: this repository is public.
+*.xlsx
+*.xls
+*.csv
+node_modules/
+.vercel
+.env*

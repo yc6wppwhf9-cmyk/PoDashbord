@@ -6,43 +6,50 @@
 <title>PO Tracking Desk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: sticky top bar with tabs + shared filter strip; summary (KPI strip) first, then detail. */
 :root {
-  --bg: #f2f4f8;
+  --bg: #f4f5f7;
   --surface: #ffffff;
-  --surface-2: #e8ecf3;
-  --line: #d5dbe6;
-  --fg: #131a29;
-  --muted: #5a6477;
-  --accent: #1f4fd1;
+  --surface-2: #eef0f4;
+  --line: #e1e4ea;
+  --fg: #101828;
+  --muted: #667085;
+  --accent: #4f46e5;
   --accent-ink: #ffffff;
-  --accent-soft: #e1e8fb;
-  --good: #17844a;
-  --good-soft: #dcf1e5;
-  --warn: #a8690f;
-  --warn-soft: #fbeed7;
-  --crit: #c0352a;
-  --crit-soft: #fbe1de;
-  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
-  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
-  --radius: 10px;
+  --accent-soft: #eef0ff;
+  --good: #067647;
+  --good-soft: #dcfae6;
+  --warn: #b54708;
+  --warn-soft: #fef0c7;
+  --crit: #c01048;
+  --crit-soft: #ffe4e8;
+  --side: #0f1424;
+  --side-fg: #c9cfdc;
+  --side-muted: #7c869c;
+  --side-hover: #1b2236;
+  --font-display: "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 1px 3px rgb(16 24 40 / 0.06);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0e121a; --surface: #161b26; --surface-2: #1e2432; --line: #2b3345;
-    --fg: #e6eaf2; --muted: #98a2b6; --accent: #7d9dff; --accent-ink: #0e121a; --accent-soft: #1d2848;
-    --good: #4cc283; --good-soft: #15301f; --warn: #e3a94a; --warn-soft: #33270f;
-    --crit: #f0776b; --crit-soft: #3a1a17; color-scheme: dark;
+    --bg: #0b0e16; --surface: #131826; --surface-2: #1b2132; --line: #262d40;
+    --fg: #e7eaf1; --muted: #98a2b6; --accent: #8b87ff; --accent-ink: #0b0e16; --accent-soft: #23234a;
+    --good: #47cd89; --good-soft: #0f2f20; --warn: #fdb022; --warn-soft: #33260b;
+    --crit: #fd6f8e; --crit-soft: #3b1320; --side: #080b12; --side-hover: #161c2c;
+    --shadow: none; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0e121a; --surface: #161b26; --surface-2: #1e2432; --line: #2b3345;
-  --fg: #e6eaf2; --muted: #98a2b6; --accent: #7d9dff; --accent-ink: #0e121a; --accent-soft: #1d2848;
-  --good: #4cc283; --good-soft: #15301f; --warn: #e3a94a; --warn-soft: #33270f;
-  --crit: #f0776b; --crit-soft: #3a1a17; color-scheme: dark;
+  --bg: #0b0e16; --surface: #131826; --surface-2: #1b2132; --line: #262d40;
+  --fg: #e7eaf1; --muted: #98a2b6; --accent: #8b87ff; --accent-ink: #0b0e16; --accent-soft: #23234a;
+  --good: #47cd89; --good-soft: #0f2f20; --warn: #fdb022; --warn-soft: #33260b;
+  --crit: #fd6f8e; --crit-soft: #3b1320; --side: #080b12; --side-hover: #161c2c;
+  --shadow: none; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -57,32 +64,57 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .small { font-size: 0.8rem; }
 .label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
 
-/* Top bar */
-.topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); border-bottom: 1px solid var(--line); }
-.topbar-inner { max-width: 1280px; margin: 0 auto; padding-inline: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding-block: 10px 0; }
-.brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding-bottom: 10px; min-width: 0; }
-.brand h1 { font-size: 1.25rem; font-weight: 800; }
-.brand .tag { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
-.tabs { display: flex; gap: 2px; overflow-x: auto; margin-left: auto; max-width: 100%; }
-.tab { border: 0; background: none; padding: 10px 14px 12px; cursor: pointer; color: var(--muted); font-weight: 500; border-bottom: 2px solid transparent; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; }
-.tab:hover { color: var(--fg); }
-.tab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
-.tab .count { font-family: var(--font-mono); font-size: 0.7rem; background: var(--surface-2); padding: 0 6px; border-radius: 99px; }
+/* App shell: fixed sidebar navigation on the left, page header + content on the right. */
+.app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+.side { background: var(--side); color: var(--side-fg); position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 20px 14px; gap: 22px; }
+.brand { display: flex; gap: 10px; align-items: center; padding: 0 8px; }
+.brand .logo { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #6366f1, #22d3ee); display: grid; place-items: center; color: #fff; font-family: var(--font-display); font-weight: 800; font-size: 0.9rem; flex: none; }
+.brand h1 { font-size: 1.02rem; font-weight: 800; color: #fff; line-height: 1.2; }
+.brand .tag { font-size: 0.72rem; color: var(--side-muted); }
+.tabs { display: grid; gap: 2px; }
+.tabs .nav-label { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--side-muted); padding: 12px 10px 6px; font-weight: 600; }
+.tab { border: 0; background: none; padding: 9px 10px; cursor: pointer; color: var(--side-fg); font-weight: 500; border-radius: 9px; white-space: nowrap; display: flex; gap: 10px; align-items: center; text-align: left; width: 100%; }
+.tab svg { width: 18px; height: 18px; flex: none; opacity: 0.75; }
+.tab:hover { background: var(--side-hover); color: #fff; }
+.tab[aria-selected="true"] { background: var(--side-hover); color: #fff; box-shadow: inset 3px 0 0 #818cf8; }
+.tab[aria-selected="true"] svg { opacity: 1; }
+.tab .count { margin-left: auto; font-family: var(--font-mono); font-size: 0.68rem; background: #262f48; color: #dfe3ee; padding: 0 7px; border-radius: 99px; }
+.tab .count:empty { display: none; }
+.tab .count.hot { background: #e11d48; color: #fff; }
+.side-foot { margin-top: auto; font-size: 0.75rem; color: var(--side-muted); padding: 12px 10px 0; border-top: 1px solid #1e2639; display: grid; gap: 8px; }
+.side-foot .btn { background: none; border-color: #2a3350; color: var(--side-fg); padding: 5px 10px; font-size: 0.78rem; justify-self: start; }
+.side-foot .btn:hover { background: var(--side-hover); }
+.content { min-width: 0; display: flex; flex-direction: column; }
+.pagehead { max-width: 1320px; width: 100%; margin: 0 auto; padding: 26px 28px 0; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; }
+.pagehead h2 { font-size: 1.55rem; font-weight: 800; }
+.pagehead p { margin: 4px 0 0; color: var(--muted); }
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  .side { position: sticky; top: 0; z-index: 10; height: auto; flex-direction: row; align-items: center; padding: 10px 12px; gap: 12px; overflow: hidden; }
+  .brand .tag, .side-foot, .tabs .nav-label { display: none; }
+  .brand h1 { font-size: 0.95rem; white-space: nowrap; }
+  .tabs { display: flex; overflow-x: auto; flex: 1; }
+  .tab { width: auto; padding: 8px 10px; }
+  .tab[aria-selected="true"] { box-shadow: inset 0 -2px 0 #818cf8; }
+  .pagehead { padding: 18px 16px 0; }
+}
 
-.filters { max-width: 1280px; margin: 0 auto; padding-inline: 16px; padding-block: 16px 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filters { max-width: 1320px; width: 100%; margin: 0 auto; padding-inline: 28px; padding-block: 16px 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .filters select { max-width: 240px; }
+@media (max-width: 900px) { .filters { padding-inline: 16px; } }
 
-main { max-width: 1280px; margin: 0 auto; padding-inline: 16px; padding-block: 16px 48px; display: grid; gap: 20px; }
+main { max-width: 1320px; width: 100%; margin: 0 auto; padding-inline: 28px; padding-block: 18px 56px; display: grid; gap: 20px; }
 .stack-v { display: grid; gap: 20px; }
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; min-width: 0; }
-.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 12px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; min-width: 0; box-shadow: var(--shadow); }
+@media (max-width: 900px) { main { padding-inline: 16px; } }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 14px; }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
 .grid-2 > * { min-width: 0; }
 @media (max-width: 420px) { .grid-2 { grid-template-columns: 1fr; } }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
 /* Buttons & inputs */
-.btn { border: 1px solid var(--line); background: var(--surface); padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 500; }
+.btn { border: 1px solid var(--line); background: var(--surface); padding: 8px 14px; border-radius: 9px; box-shadow: var(--shadow); cursor: pointer; font-weight: 500; }
 .btn:hover { background: var(--surface-2); }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .btn.primary:hover { filter: brightness(1.08); }
@@ -91,16 +123,18 @@ main { max-width: 1280px; margin: 0 auto; padding-inline: 16px; padding-block: 1
 .btn.danger { color: var(--crit); border-color: var(--crit); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.input { border: 1px solid var(--line); background: var(--surface); padding: 7px 10px; border-radius: 8px; min-width: 0; }
+.input { border: 1px solid var(--line); background: var(--surface); padding: 8px 11px; border-radius: 9px; min-width: 0; box-shadow: var(--shadow); }
 
 .banner { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; background: var(--accent-soft); color: var(--fg); border-radius: var(--radius); padding: 12px 16px; }
 
 /* KPI strip */
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
 .kpis.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 860px) { .kpis.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.kpi { background: var(--surface); padding: 14px 16px; display: grid; gap: 2px; align-content: start; }
-.kpi .value { font-family: var(--font-display); font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.kpi { background: var(--surface); padding: 16px 18px; display: grid; gap: 4px; align-content: start; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); position: relative; overflow: hidden; }
+.kpi::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--accent); opacity: 0.85; }
+.kpi.alert::before { background: var(--crit); } .kpi.warn::before { background: var(--warn); } .kpi.good::before { background: var(--good); }
+.kpi .value { font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .kpi .sub { font-size: 0.78rem; color: var(--muted); }
 .kpi.alert .value { color: var(--crit); }
 .kpi.warn .value { color: var(--warn); }
@@ -118,10 +152,10 @@ main { max-width: 1280px; margin: 0 auto; padding-inline: 16px; padding-block: 1
 .chip.good { border-color: var(--good); color: var(--good); }
 
 /* Tables */
-.table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
 table { border-collapse: collapse; width: 100%; font-size: 0.84rem; }
 th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--surface-2); font-weight: 600; position: sticky; top: 0; z-index: 1; }
+th { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--surface-2); font-weight: 600; position: sticky; top: 0; z-index: 1; }
 td.r, th.r { text-align: right; }
 td.wrap { white-space: normal; min-width: 180px; }
 tbody tr:hover > td { background: var(--bg); }
@@ -180,6 +214,19 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
 .empty-state { display: grid; gap: 10px; justify-items: center; text-align: center; padding-block: 48px; }
 .empty { padding: 24px 12px; text-align: center; color: var(--muted); }
 
+/* ETD reminders */
+.rem-bucket h3 { font-size: 1rem; font-weight: 700; display: flex; gap: 8px; align-items: center; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.dot.warn { background: var(--warn); } .dot.crit { background: var(--crit); }
+.when { font-weight: 600; font-size: 0.78rem; }
+.when.today { color: var(--warn); } .when.late { color: var(--crit); }
+.steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 80ch; }
+.steps code, .code { font-family: var(--font-mono); font-size: 0.78rem; background: var(--surface-2); padding: 1px 6px; border-radius: 5px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; box-shadow: var(--shadow); }
+.seg button { border: 0; background: var(--surface); padding: 7px 12px; cursor: pointer; font-weight: 500; color: var(--muted); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+
 .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-size: 0.85rem; max-width: calc(100% - 32px); box-shadow: 0 6px 24px rgb(0 0 0 / 0.2); z-index: 20; }
 @media (prefers-reduced-motion: no-preference) { .toast { animation: rise 0.2s ease-out; } }
 @keyframes rise { from { transform: translate(-50%, 8px); opacity: 0; } }
@@ -187,22 +234,30 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
 </head>
 <body>
 
-<header class="topbar">
-  <div class="topbar-inner">
-    <div class="brand">
-      <h1>PO Tracking Desk</h1>
-      <span class="tag" id="syncInfo"></span>
-    </div>
-    <nav class="tabs" role="tablist" aria-label="Sections">
-      <button class="tab" role="tab" data-tab="overview" id="tab-overview">Overview</button>
-      <button class="tab" role="tab" data-tab="register" id="tab-register">PO register</button>
-      <button class="tab" role="tab" data-tab="requisition" id="tab-requisition">Requisitions</button>
-      <button class="tab" role="tab" data-tab="tracker" id="tab-tracker">My PO tracker <span class="count" id="cnt-track"></span></button>
-      <button class="tab" role="tab" data-tab="upload" id="tab-upload">Upload Excel</button>
-    </nav>
+<div class="app">
+<aside class="side">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">PO</div>
+    <div><h1>PO Tracking Desk</h1><div class="tag">Purchase orders · ETD alerts</div></div>
   </div>
-</header>
-
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <div class="nav-label">Dashboard</div>
+      <button class="tab" role="tab" data-tab="overview" id="tab-overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/></svg>Overview</button>
+      <button class="tab" role="tab" data-tab="register" id="tab-register"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>PO register</button>
+      <button class="tab" role="tab" data-tab="requisition" id="tab-requisition"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>Requisitions</button>
+    <div class="nav-label">Follow-up</div>
+      <button class="tab" role="tab" data-tab="reminders" id="tab-reminders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>ETD reminders <span class="count hot" id="cnt-rem"></span></button>
+      <button class="tab" role="tab" data-tab="tracker" id="tab-tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>My PO tracker <span class="count" id="cnt-track"></span></button>
+    <div class="nav-label">Data</div>
+      <button class="tab" role="tab" data-tab="upload" id="tab-upload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Upload Excel</button>
+  </nav>
+  <div class="side-foot">
+    <span id="syncInfo"></span>
+    <button class="btn" id="themeBtn" type="button">Switch theme</button>
+  </div>
+</aside>
+<div class="content">
+<div class="pagehead"><div><h2 id="pageTitle">Overview</h2><p id="pageSub"></p></div></div>
 <div class="filters" id="filters">
   <span class="label">Filter</span>
   <select class="input" id="fSite" aria-label="Site"></select>
@@ -329,6 +384,48 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
     </div>
   </section>
 
+  <!-- ETD REMINDERS -->
+  <section data-view="reminders" class="stack-v" hidden>
+    <div class="panel" id="remSourcePanel">
+      <div class="panel-head">
+        <div style="min-width:0"><h2>Source</h2><div class="muted small" id="remSource"></div></div>
+        <div class="row">
+          <label class="btn" for="remFile">Upload PO mapper Excel</label>
+          <input type="file" id="remFile" accept=".xlsx,.xls,.csv" hidden>
+        </div>
+      </div>
+      <div class="row">
+        <span class="label">ETD within</span>
+        <div class="seg" id="remDays" role="group" aria-label="Look-ahead window">
+          <button type="button" data-days="3">3 days</button><button type="button" data-days="7" aria-pressed="true">7 days</button><button type="button" data-days="14">14 days</button><button type="button" data-days="30">30 days</button>
+        </div>
+        <select class="input" id="remDept" aria-label="Department"></select>
+        <input class="input" id="remQ" type="search" placeholder="Search PO, supplier, item" aria-label="Search" style="min-width:220px">
+        <label class="row small" style="gap:6px"><input type="checkbox" id="remOverdue" checked> Include overdue</label>
+      </div>
+    </div>
+    <div class="kpis four" id="remKpis"></div>
+    <div class="panel rem-bucket">
+      <div class="panel-head"><h3><span class="dot warn"></span><span id="remDueTitle">Due in the next 7 days</span></h3><span class="chip warn" id="remDueCount"></span></div>
+      <div class="table-wrap" style="max-height:520px"><table><thead><tr><th>ETD</th><th>Due</th><th>PO number</th><th>Supplier</th><th>Department</th><th class="r">Lines</th><th>Pending items</th><th>Status</th></tr></thead><tbody id="remDue"></tbody></table></div>
+    </div>
+    <div class="panel rem-bucket" id="remOverduePanel">
+      <div class="panel-head"><h3><span class="dot crit"></span>Overdue — ETD passed, quantity pending</h3><span class="chip crit" id="remOdCount"></span></div>
+      <div class="table-wrap" style="max-height:520px"><table><thead><tr><th>ETD</th><th>Late by</th><th>PO number</th><th>Supplier</th><th>Department</th><th class="r">Lines</th><th>Pending items</th><th>Status</th></tr></thead><tbody id="remOd"></tbody></table></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div style="min-width:0"><h2>Email reminder</h2><div class="muted small">Sent with Resend. Every morning the server mails the 7-day list automatically; use this to send the list shown above right now.</div></div>
+        <div class="row">
+          <button class="btn" id="remCsv">Download CSV</button>
+          <button class="btn" id="remCopy">Copy as text</button>
+          <button class="btn primary" id="remSend">Send email now</button>
+        </div>
+      </div>
+      <div class="muted small" id="remSendInfo"></div>
+    </div>
+  </section>
+
   <!-- TRACKER -->
   <section data-view="tracker" class="stack-v" hidden>
     <div class="panel">
@@ -347,7 +444,7 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
   <!-- UPLOAD -->
   <section data-view="upload" class="stack-v" hidden>
     <label class="drop" id="drop" for="fileInput">
-      <strong>Drop the Purchase Order Report Excel here</strong>
+      <strong>Drop the Purchase Order Report or the PO mapper Excel here</strong>
       <span class="muted">or click to choose a file (.xlsx, .xls, .csv)</span>
       <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
     </label>
@@ -372,6 +469,8 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
   </section>
 </main>
 
+</div>
+</div>
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -809,6 +908,7 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
     reader.onload = (e) => {
       try {
         const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array", cellDates: true });
+        if (isMapperSheet(wb)) { loadMapperFile(file, wb); return; }
         const parsed = parseWorkbook(wb);
         if (!parsed || !parsed.lines.length) { toast("No \"PO Number\" column found in this file. Upload the Purchase Order Report export."); return; }
         pending = { name: file.name, parsed };
@@ -840,6 +940,177 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
     toast(ok ? `Register replaced: ${int(k.count)} POs, ${int(k.lines)} lines` : "Register loaded. It is too large to keep in this browser, so upload again after a reload.");
   }
 
+
+  // ---------- ETD reminders (PO mapper sheet, or the register as fallback) ----------
+  const REM_KEY = "podesk.etd.v1";
+  const MAP_COLS = {
+    po: ["po number", "po no"], poDate: ["po date"], plan: ["plan no"], party: ["party name", "supplier"],
+    inv: ["item code"], item: ["item name"], dept: ["department", "item department"], uom: ["uom"],
+    pending: ["pending qty", "po pending qty"], status: ["po status"], etd: ["etd", "etd delivery date", "delivery date"],
+  };
+  const rem = { days: 7, dept: "", q: "", overdue: true };
+  let remData = (() => { try { return JSON.parse(localStorage.getItem(REM_KEY)) || null; } catch (e) { return null; } })();
+  const portalKey = () => { try { return localStorage.getItem("podesk.key") || ""; } catch (e) { return ""; } };
+
+  function isMapperSheet(wb) {
+    for (const name of wb.SheetNames) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null }).slice(0, 40);
+      if (rows.some((r) => (r || []).some((c) => normHeader(c).startsWith("etd")))) return true;
+    }
+    return false;
+  }
+  function parseMapper(wb) {
+    for (const name of wb.SheetNames) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null });
+      const hi = rows.slice(0, 40).findIndex((r) => (r || []).some((c) => ["po number", "po no"].includes(normHeader(c))));
+      if (hi < 0) continue;
+      const heads = rows[hi].map(normHeader), idx = {};
+      for (const [k, names] of Object.entries(MAP_COLS)) {
+        for (const n of names) { const i = heads.findIndex((h) => h === n || h.startsWith(n + " ")); if (i >= 0) { idx[k] = i; break; } }
+      }
+      if (idx.etd === undefined) continue;
+      const lines = [];
+      for (const r of rows.slice(hi + 1)) {
+        if (!r) continue;
+        const g = (k) => (idx[k] !== undefined ? r[idx[k]] : null);
+        const po = String(g("po") ?? "").trim(); if (!po) continue;
+        lines.push({ po, poDate: parseDateVal(g("poDate")), plan: String(g("plan") ?? "").trim(), party: String(g("party") ?? "").trim(),
+          inv: String(g("inv") ?? "").trim(), item: String(g("item") ?? "").trim(), dept: String(g("dept") ?? "").trim() || "(no department)",
+          uom: String(g("uom") ?? "").trim(), pending: parseNum(g("pending")) || 0, status: String(g("status") ?? "").trim(), etd: parseDateVal(g("etd")) });
+      }
+      return lines;
+    }
+    return null;
+  }
+  async function loadMapperFile(file, wb) {
+    const lines = parseMapper(wb);
+    if (!lines || !lines.length) { toast("No \"PO Number\" and \"ETD\" columns found in this file."); return; }
+    remData = { fileName: file.name, uploadedAt: new Date().toLocaleString(LOCALE, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }), lines };
+    try { localStorage.setItem(REM_KEY, JSON.stringify(remData)); } catch (e) {}
+    show("reminders");
+    toast(`Loaded ${int(lines.length)} lines from ${file.name}`);
+    const r = await serverCall("/api/po-file", { method: "POST", body: file, headers: { "Content-Type": "application/octet-stream", "x-file-name": encodeURIComponent(file.name) } }, true);
+    if (r) { remData.server = true; try { localStorage.setItem(REM_KEY, JSON.stringify(remData)); } catch (e) {} renderReminders(); toast("Saved on the server — the daily email will use this file."); }
+  }
+  async function serverCall(url, opts = {}, quiet) {
+    let key = portalKey();
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let res;
+      try { res = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), "x-portal-key": key } }); }
+      catch (e) { if (!quiet) toast("Server not reachable. Emails work only on the Vercel deployment."); return null; }
+      if (res.status === 401 && attempt === 0) {
+        key = prompt("Portal key (the PORTAL_KEY set in Vercel):", "") || "";
+        if (!key) return null;
+        try { localStorage.setItem("podesk.key", key); } catch (e) {}
+        continue;
+      }
+      if (res.status === 404 && quiet) return null; // opened as a local file: no API
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) { toast(body.error || `Server error ${res.status}`); return null; }
+      return body;
+    }
+    return null;
+  }
+  function remLines() {
+    if (remData?.lines?.length) return { src: "mapper", lines: remData.lines };
+    // Fallback: the PO register (delivery date as ETD)
+    return { src: "register", lines: state.lines.map((l) => ({ po: l.po, party: l.party, inv: l.itemCode, item: l.item, dept: l.dept, uom: l.uom,
+      pending: l.pendingQty, status: STATUS_LABEL[l.status], etd: l.deliveryDate, closed: l.status === "Closed" })) };
+  }
+  function remPick() {
+    const today = iso(realToday), end = iso(addDays(realToday, rem.days));
+    const q = rem.q.toLowerCase();
+    const due = [], od = [];
+    for (const l of remLines().lines) {
+      if (!(l.pending > 0) || !l.etd || l.closed || /total received|cancel|closed/i.test(l.status)) continue;
+      if (rem.dept && l.dept !== rem.dept) continue;
+      if (q && ![l.po, l.party, l.item, l.inv].some((v) => String(v || "").toLowerCase().includes(q))) continue;
+      if (l.etd >= today && l.etd <= end) due.push(l); else if (l.etd < today) od.push(l);
+    }
+    const byPo = (arr) => {
+      const m = new Map();
+      for (const l of arr) { if (!m.has(l.po)) m.set(l.po, []); m.get(l.po).push(l); }
+      return [...m.entries()].map(([po, ls]) => ({ po, lines: ls, etd: ls.map((x) => x.etd).sort()[0], party: ls[0].party, depts: [...new Set(ls.map((x) => x.dept))].join(", "), status: ls[0].status }))
+        .sort((a, b) => a.etd.localeCompare(b.etd) || a.po.localeCompare(b.po));
+    };
+    return { today, due, od, duePos: byPo(due), odPos: byPo(od) };
+  }
+  function whenLabel(etd, today) {
+    const d = daysBetween(today, etd);
+    if (d === 0) return `<span class="when today">Today</span>`;
+    return d > 0 ? `<span class="when">in ${d} day${d > 1 ? "s" : ""}</span>` : `<span class="when late">${-d} day${d < -1 ? "s" : ""}</span>`;
+  }
+  function remRows(pos, today) {
+    if (!pos.length) return `<tr><td colspan="8" class="empty">Nothing here.</td></tr>`;
+    return pos.map((p) => {
+      const items = p.lines.map((l) => `${l.item || l.inv} (${int(l.pending)} ${l.uom})`);
+      const shown = items.slice(0, 3).join("; ") + (items.length > 3 ? ` … +${items.length - 3} more` : "");
+      return `<tr><td>${fmtDate(p.etd, true)}</td><td>${whenLabel(p.etd, today)}</td><td class="mono">${esc(p.po)}</td><td>${esc(p.party)}</td><td>${esc(p.depts)}</td><td class="r num">${p.lines.length}</td><td class="wrap" title="${esc(items.join("\n"))}">${esc(shown)}</td><td>${esc(p.status)}</td></tr>`;
+    }).join("");
+  }
+  function renderReminders() {
+    const src = remLines();
+    $("#remSource").innerHTML = src.src === "mapper"
+      ? `PO mapper sheet <b>${esc(remData.fileName)}</b> · loaded ${esc(remData.uploadedAt)} · ${int(remData.lines.length)} lines${remData.server ? " · saved on server for the daily email" : ""}`
+      : state.lines.length ? `Using the PO register (Delivery Date as ETD). Upload the PO mapper sheet to use its ETD column.` : `No data yet — upload the PO mapper Excel (the sheet with the <b>ETD (Delivery Date)</b> column).`;
+    const depts = [...new Set(src.lines.map((l) => l.dept))].filter(Boolean).sort();
+    $("#remDept").innerHTML = `<option value="">All departments</option>` + depts.map((d) => `<option ${d === rem.dept ? "selected" : ""} value="${esc(d)}">${esc(d)}</option>`).join("");
+    document.querySelectorAll("#remDays button").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.days === rem.days));
+    const r = remPick();
+    $("#remKpis").innerHTML = [
+      [`Due in ${rem.days} days`, int(r.duePos.length), `POs · ${int(r.due.length)} item lines`, "warn"],
+      ["Due today", int(r.duePos.filter((p) => p.etd === r.today).length), "POs with ETD today", ""],
+      ["Overdue", int(r.odPos.length), `POs · ${int(r.od.length)} lines past ETD`, r.odPos.length ? "alert" : "good"],
+      ["Suppliers to chase", int(new Set([...r.due, ...(rem.overdue ? r.od : [])].map((l) => l.party)).size), "due + overdue", ""],
+    ].map(tile).join("");
+    $("#remDueTitle").textContent = `Due in the next ${rem.days} days`;
+    $("#remDueCount").textContent = `${int(r.duePos.length)} POs`;
+    $("#remOdCount").textContent = `${int(r.odPos.length)} POs`;
+    $("#remDue").innerHTML = remRows(r.duePos, r.today);
+    $("#remOverduePanel").hidden = !rem.overdue;
+    $("#remOd").innerHTML = remRows(r.odPos, r.today);
+  }
+  function remCount() { const s = { ...rem }; Object.assign(rem, { days: 7, dept: "", q: "" }); const n = remPick().duePos.length; Object.assign(rem, s); return n; }
+  function remCsv() {
+    const r = remPick();
+    const rows = [["Bucket", "ETD", "Days", "PO Number", "Supplier", "Department", "Item Code", "Item Name", "UOM", "Pending Qty", "PO Status"]];
+    for (const [b, arr] of [["Due", r.due], ...(rem.overdue ? [["Overdue", r.od]] : [])]) for (const l of arr) rows.push([b, l.etd, daysBetween(r.today, l.etd), l.po, l.party, l.dept, l.inv, l.item, l.uom, l.pending, l.status]);
+    return "﻿" + rows.map((x) => x.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+  }
+  function remText() {
+    const r = remPick();
+    const line = (p) => `${fmtDate(p.etd, true)}  ${p.po}  ${p.party}  (${p.lines.length} line${p.lines.length > 1 ? "s" : ""})`;
+    return [`PO ETD reminder – ${fmtDate(r.today, true)}`, "", `DUE IN NEXT ${rem.days} DAYS (${r.duePos.length} POs)`, ...(r.duePos.map(line).length ? r.duePos.map(line) : ["None"]),
+      ...(rem.overdue ? ["", `OVERDUE (${r.odPos.length} POs)`, ...(r.odPos.length ? r.odPos.map(line) : ["None"])] : [])].join("\n");
+  }
+  $("#remFile").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const rd = new FileReader(); rd.onload = (ev) => { try { loadMapperFile(f, XLSX.read(new Uint8Array(ev.target.result), { type: "array", cellDates: true })); } catch (err) { toast("Could not read this file."); } }; rd.readAsArrayBuffer(f); });
+  $("#remDays").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { rem.days = +b.dataset.days; renderReminders(); } });
+  $("#remDept").addEventListener("change", (e) => { rem.dept = e.target.value; renderReminders(); });
+  $("#remQ").addEventListener("input", (e) => { rem.q = e.target.value; renderReminders(); });
+  $("#remOverdue").addEventListener("change", (e) => { rem.overdue = e.target.checked; renderReminders(); });
+  $("#remCsv").addEventListener("click", () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([remCsv()], { type: "text/csv" })); a.download = `po_etd_reminder_${iso(realToday)}.csv`; a.click(); });
+  $("#remCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(remText()); toast("Copied"); } catch (e) { toast("Copy is blocked here — use Download CSV"); } });
+  $("#remSend").addEventListener("click", async (e) => {
+    const btn = e.currentTarget; btn.disabled = true; btn.textContent = "Sending…";
+    if (remData?.lines?.length && !remData.server) toast("Upload the PO mapper sheet again so the server has it.");
+    const r = await serverCall("/api/send-reminder", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ days: rem.days, dept: rem.dept, overdue: rem.overdue }) });
+    btn.disabled = false; btn.textContent = "Send email now";
+    if (r) { $("#remSendInfo").textContent = `Sent ${r.sent.length} email(s) at ${new Date().toLocaleTimeString(LOCALE)} — ${r.sent.map((m) => m.subject + " → " + m.to.join(", ")).join(" | ")}`; toast("Reminder email sent"); }
+  });
+  async function syncFromServer() { // a teammate's upload becomes visible to everyone
+    if (location.protocol === "file:") return;
+    const meta = await serverCall("/api/po-file?meta=1", {}, true);
+    if (!meta || !meta.url || (remData?.server && remData.serverAt === meta.uploadedAt)) return;
+    try {
+      const res = await fetch("/api/po-file", { headers: { "x-portal-key": portalKey() } }); if (!res.ok) return;
+      const wb = XLSX.read(new Uint8Array(await res.arrayBuffer()), { type: "array", cellDates: true });
+      const lines = parseMapper(wb); if (!lines) return;
+      remData = { fileName: meta.fileName, uploadedAt: new Date(meta.uploadedAt).toLocaleString(LOCALE), lines, server: true, serverAt: meta.uploadedAt };
+      try { localStorage.setItem(REM_KEY, JSON.stringify(remData)); } catch (e) {}
+      renderAll();
+    } catch (e) {}
+  }
+
   // ---------- filters ----------
   function fillFilters() {
     const opts = (el, label, vals, fmt = (v) => v) => {
@@ -854,7 +1125,15 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
   }
 
   // ---------- tabs ----------
-  const TABS = ["overview", "register", "requisition", "tracker", "upload"];
+  const TABS = ["overview", "register", "requisition", "reminders", "tracker", "upload"];
+  const PAGE = {
+    overview: ["Overview", "Open orders, pending value and delays at a glance"],
+    register: ["PO register", "Every purchase order with its item lines"],
+    requisition: ["Requisitions", "Requisition-wise, month-wise totals"],
+    reminders: ["ETD reminders", "POs whose ETD is coming up, and those already late — emailed every morning"],
+    tracker: ["My PO tracker", "The POs you follow, with their change history"],
+    upload: ["Upload Excel", "PO register export or the PO mapper sheet"],
+  };
   let current = "overview";
   function show(tab) {
     current = TABS.includes(tab) ? tab : "overview";
@@ -865,17 +1144,20 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
     renderAll();
   }
   function renderAll() {
-    $("#cnt-track").textContent = state.watch.length;
+    $("#cnt-track").textContent = state.watch.length || "";
+    const nRem = remCount(); $("#cnt-rem").textContent = nRem || "";
+    $("#pageTitle").textContent = PAGE[current][0]; $("#pageSub").textContent = PAGE[current][1];
     const noData = !state.lines.length && ["overview", "register", "requisition"].includes(current);
     $("#emptyState").hidden = !noData;
     document.querySelectorAll("[data-view]").forEach((sec) => (sec.hidden = sec.dataset.view !== current || noData));
     $("#filters").hidden = noData || !["overview", "register", "requisition"].includes(current);
     const n = new Set(state.lines.map((l) => l.po)).size;
-    $("#syncInfo").textContent = n ? `${int(n)} POs · report ${fmtDate(asOf(), true)}` : "no data uploaded";
+    $("#syncInfo").textContent = n ? `Register: ${int(n)} POs · report ${fmtDate(asOf(), true)}` : "Register: not uploaded yet";
     if (current === "overview") renderOverview();
     if (current === "register") renderRegister();
     if (current === "requisition") renderRequisition();
     if (current === "tracker") renderTracker();
+    if (current === "reminders") renderReminders();
     if (current === "upload") renderUpload();
   }
 
@@ -945,6 +1227,14 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
   try { start = localStorage.getItem(STORE_KEY + ".tab") || start; } catch (e) {}
   if (TABS.includes(location.hash.slice(1))) start = location.hash.slice(1);
   show(start);
+  syncFromServer();
+  const savedTheme = (() => { try { return localStorage.getItem("podesk.theme"); } catch (e) { return null; } })();
+  if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+  $("#themeBtn").addEventListener("click", () => {
+    const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("podesk.theme", document.documentElement.dataset.theme); } catch (e) {}
+  });
 })();
 </script>
 </body>
