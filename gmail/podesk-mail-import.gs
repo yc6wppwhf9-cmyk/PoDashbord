@@ -1,62 +1,68 @@
 /**
  * PO Tracking Desk – Gmail import (Google Apps Script)
  *
- * Every hour, finds the daily PO register and GRN register emails in this Gmail account,
- * sends each Excel attachment to the app, and labels the email so it is sent only once.
- * The app works out from the file's columns whether it is a PO register or a GRN register,
- * and ignores an email it has already imported.
+ * Every hour, finds the "GRN Repot" and "Purchase Order(PO)" emails from Ginesys Reports
+ * in this Gmail account and sends each Excel attachment to the app. The app works out from
+ * the file's columns whether it is a PO register or a GRN register, and skips any attachment
+ * it has already imported. Other Ginesys mails (Stock Report etc.) are ignored.
  *
- * Setup (once, about 5 minutes):
- *  1. Go to script.google.com → New project, paste this file in.
- *  2. Project Settings → Script properties → add:
- *       APP_URL     https://your-app.vercel.app        (your Vercel address, no slash at the end)
- *       PORTAL_KEY  the same password as PORTAL_KEY in Vercel
- *       SEARCH      the Gmail search for the two emails, e.g.
- *                   from:erp@yourcompany.com has:attachment (subject:"Purchase Order" OR subject:"Goods Receive")
- *  3. Run "importNow" once and allow the permissions it asks for.
- *  4. Run "installHourlyTrigger" once. Done — it now runs every hour.
+ * Setup (once):
+ *  1. script.google.com → New project → paste this whole file.
+ *  2. Type your portal password between the quotes on the PORTAL_KEY line below. Save.
+ *  3. Pick "importNow" in the toolbar → Run → allow the permissions.
+ *  4. Pick "installHourlyTrigger" → Run. Done — it now runs every hour.
  */
 
+const PORTAL_KEY = "";                                   // same as PORTAL_KEY in Vercel
+const APP_URL = "https://potracker-delta.vercel.app";
+const SEARCH = 'from:"Ginesys Reports" has:attachment (subject:"GRN" OR subject:"Purchase Order")';
+const DAYS = 3;                                          // look at mails from the last 3 days
 const LABEL = "PO Desk/imported";
 
 function importNow() {
   const props = PropertiesService.getScriptProperties();
-  const appUrl = (props.getProperty("APP_URL") || "").replace(/\/$/, "");
-  const key = props.getProperty("PORTAL_KEY") || "";
-  const search = props.getProperty("SEARCH");
-  if (!appUrl || !search) throw new Error("Set APP_URL and SEARCH in Project Settings → Script properties.");
+  const key = PORTAL_KEY || props.getProperty("PORTAL_KEY") || "";
+  const appUrl = (props.getProperty("APP_URL") || APP_URL).replace(/\/$/, "");
+  const search = props.getProperty("SEARCH") || SEARCH;
+  if (!key) throw new Error("Type your portal password on the PORTAL_KEY line at the top, then Save.");
 
   const label = GmailApp.getUserLabelByName(LABEL) || GmailApp.createLabel(LABEL);
-  const threads = GmailApp.search(`${search} newer_than:7d -label:"${LABEL}"`, 0, 30);
+  const since = Date.now() - DAYS * 864e5;
+  // Daily mails from Ginesys stack up in one conversation, so every recent message is checked;
+  // the app skips attachments it already has (by message id), so nothing is imported twice.
+  const threads = GmailApp.search(`${search} newer_than:${DAYS}d`, 0, 20);
+  const msgs = [];
+  threads.forEach((t) => t.getMessages().forEach((m) => { if (m.getDate().getTime() >= since) msgs.push(m); }));
+  msgs.sort((a, b) => a.getDate() - b.getDate()); // oldest first, so the latest file wins
 
-  threads.forEach((thread) => {
-    let allOk = true;
-    thread.getMessages().forEach((msg) => {
-      msg.getAttachments({ includeInlineImages: false }).forEach((att, i) => {
-        if (!/\.xlsx?$/i.test(att.getName())) return;
-        const res = UrlFetchApp.fetch(`${appUrl}/api/import`, {
-          method: "post",
-          contentType: "application/octet-stream",
-          payload: att.copyBlob().getBytes(),
-          headers: {
-            "x-portal-key": key,
-            "x-message-id": encodeURIComponent(`${msg.getId()}#${i}`),
-            "x-file-name": encodeURIComponent(att.getName()),
-            "x-sender": encodeURIComponent(msg.getFrom()),
-            "x-subject": encodeURIComponent(msg.getSubject()),
-          },
-          muteHttpExceptions: true,
-        });
-        const code = res.getResponseCode();
-        console.log(`${att.getName()} → ${code} ${res.getContentText().slice(0, 300)}`);
-        if (code !== 200) allOk = false;
+  let sent = 0, skipped = 0, failed = 0;
+  msgs.forEach((msg) => {
+    msg.getAttachments({ includeInlineImages: false }).forEach((att, i) => {
+      if (!/\.xlsx?$/i.test(att.getName())) return;
+      const res = UrlFetchApp.fetch(`${appUrl}/api/import`, {
+        method: "post",
+        contentType: "application/octet-stream",
+        payload: att.copyBlob().getBytes(),
+        headers: {
+          "x-portal-key": key,
+          "x-message-id": encodeURIComponent(`${msg.getId()}#${i}`),
+          "x-file-name": encodeURIComponent(att.getName()),
+          "x-sender": encodeURIComponent(msg.getFrom()),
+          "x-subject": encodeURIComponent(msg.getSubject()),
+        },
+        muteHttpExceptions: true,
       });
+      const code = res.getResponseCode(), body = res.getContentText();
+      if (code !== 200) failed++; else if (/"duplicate":true/.test(body)) skipped++; else sent++;
+      console.log(`${msg.getSubject()} · ${att.getName()} → ${code} ${body.slice(0, 200)}`);
     });
-    if (allOk) thread.addLabel(label); // failed ones are tried again next hour
   });
+  threads.forEach((t) => t.addLabel(label));
+  console.log(`Done: ${sent} imported, ${skipped} already imported, ${failed} failed.`);
 }
 
 function installHourlyTrigger() {
   ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === "importNow").forEach((t) => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger("importNow").timeBased().everyHours(1).create();
+  console.log("Hourly import is on.");
 }
