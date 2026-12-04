@@ -90,11 +90,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pagehead p { margin: 4px 0 0; color: var(--muted); }
 @media (max-width: 900px) {
   .app { grid-template-columns: 1fr; }
-  .side { position: sticky; top: 0; z-index: 10; height: auto; flex-direction: row; align-items: center; padding: 10px 12px; gap: 12px; overflow: hidden; }
+  .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px 12px; gap: 8px 12px; }
   .brand .tag, .side-foot, .tabs .nav-label { display: none; }
   .brand h1 { font-size: 0.95rem; white-space: nowrap; }
-  .tabs { display: flex; overflow-x: auto; flex: 1; }
-  .tab { width: auto; padding: 8px 10px; }
+  .tabs { display: flex; flex-wrap: wrap; flex: 1 1 100%; gap: 4px; }
+  .tab { width: auto; padding: 7px 10px; font-size: 0.85rem; }
   .tab[aria-selected="true"] { box-shadow: inset 0 -2px 0 #818cf8; }
   .pagehead { padding: 18px 16px 0; }
 }
@@ -267,6 +267,7 @@ input.qty { width: 110px; text-align: right; font-variant-numeric: tabular-nums;
       <button class="tab" role="tab" data-tab="map" id="tab-map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Map POs <span class="count hot" id="cnt-map"></span></button>
     <div class="nav-label">Follow-up</div>
       <button class="tab" role="tab" data-tab="reminders" id="tab-reminders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>ETD reminders <span class="count hot" id="cnt-rem"></span></button>
+      <button class="tab" role="tab" data-tab="grn" id="tab-grn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg>GRN received <span class="count" id="cnt-grn"></span></button>
       <button class="tab" role="tab" data-tab="tracker" id="tab-tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>My PO tracker <span class="count" id="cnt-track"></span></button>
     <div class="nav-label">Data</div>
       <button class="tab" role="tab" data-tab="upload" id="tab-upload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Upload Excel</button>
@@ -478,6 +479,23 @@ input.qty { width: 110px; text-align: right; font-variant-numeric: tabular-nums;
     <div class="track-grid" id="trackGrid"></div>
   </section>
 
+  <!-- GRN -->
+  <section data-view="grn" class="stack-v" hidden>
+    <div class="kpis four" id="grnKpis"></div>
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Goods received against POs</h2>
+        <div class="row">
+          <input class="input" id="grnQ" type="search" placeholder="Search PO, item, supplier, GRC no" aria-label="Search" style="min-width:240px">
+          <select class="input" id="grnShow" aria-label="Show"><option value="all">All matched to a PO</option><option value="part">Partly received</option><option value="full">Fully received</option><option value="over">Received more than ordered</option><option value="nopo">GRN for POs not in the app</option></select>
+          <button class="btn" id="grnXlsx">Download Excel</button>
+        </div>
+      </div>
+      <div class="table-wrap" style="max-height:640px"><table><thead><tr><th>PO</th><th>Item</th><th>Supplier</th><th class="r">Ordered</th><th class="r">GRN qty</th><th class="r">Pending</th><th>Last GRN</th><th>GRC no.</th><th>Status</th></tr></thead><tbody id="grnRows"></tbody></table></div>
+      <div class="muted small" id="grnCount" style="margin-top:10px"></div>
+    </div>
+  </section>
+
   <!-- UPLOAD -->
   <section data-view="upload" class="stack-v" hidden>
     <label class="drop" id="drop" for="fileInput">
@@ -678,6 +696,7 @@ input.qty { width: 110px; text-align: right; font-variant-numeric: tabular-nums;
         map.set(l.po, p);
       }
       const v = lineValue(l);
+      p.pendQ = (p.pendQ || 0) + Math.max(0, l.pendingQty || 0);
       p.lines.push(l); p.value += l.net; p.recvV += v.recv; p.cancelV += v.cancel; p.pendV += v.pend; p.depts.add(l.dept);
       if (l.pendingQty > 0 && l.deliveryDate && (!p.delivery || l.deliveryDate < p.delivery)) p.delivery = l.deliveryDate;
       if (l.deliveryDate && l.deliveryDate > p.lastDelivery) p.lastDelivery = l.deliveryDate;
@@ -685,7 +704,7 @@ input.qty { width: 110px; text-align: right; font-variant-numeric: tabular-nums;
     }
     for (const p of map.values()) {
       if (!p.delivery) p.delivery = p.lastDelivery;
-      p.open = p.status !== "Closed" && p.pendV > 0.5;
+      p.open = p.status !== "Closed" && (p.pendV > 0.5 || (p.value < 0.5 && p.pendQ > 0.0001));
       p.lateDays = p.open && p.delivery && p.delivery < today ? daysBetween(p.delivery, today) : 0;
       p.recvPct = pct(p.recvV, p.value - p.cancelV);
       p.expiring = p.open && p.validTill && p.validTill >= today && daysBetween(today, p.validTill) <= 15;
@@ -741,12 +760,12 @@ input.qty { width: 110px; text-align: right; font-variant-numeric: tabular-nums;
     const k = kpis(pos);
     $("#kpis").innerHTML = [
       ["Total POs", int(k.count), `${int(k.lines)} item lines`],
-      ["PO value", money(k.value), "net amount incl. GST"],
+      ["PO value", k.value ? money(k.value) : "—", k.value ? "net amount incl. GST" : "amounts come in with the PO register"],
       ["Open POs", int(k.open), `${k.newC} new · ${k.partial} partially received`],
-      ["Pending value", money(k.pend), `${pct(k.pend, k.value)}% of PO value still to come`, "warn"],
-      ["Overdue POs", int(k.late), `${money(k.lateV)} pending past delivery date`, k.late ? "alert" : "good"],
-      ["Received", k.recvPct + "%", `${money(k.recv)} received by value`, k.recvPct >= 80 ? "good" : ""],
-      ["Cancelled value", money(k.cancel), `${pct(k.cancel, k.value)}% of PO value`],
+      ["Pending value", k.value ? money(k.pend) : "—", k.value ? `${pct(k.pend, k.value)}% of PO value still to come` : "needs PO amounts", "warn"],
+      ["Overdue POs", int(k.late), k.value ? `${money(k.lateV)} pending past delivery date` : "past delivery date, still pending", k.late ? "alert" : "good"],
+      ["Received", k.value ? k.recvPct + "%" : "—", k.value ? `${money(k.recv)} received by value` : "needs PO amounts", k.recvPct >= 80 ? "good" : ""],
+      ["Cancelled value", k.value ? money(k.cancel) : "—", k.value ? `${pct(k.cancel, k.value)}% of PO value` : "needs PO amounts"],
       ["Validity ending", int(k.expiring), `open POs expiring in 15 days · ${k.expired} already expired`, k.expiring || k.expired ? "warn" : ""],
     ].map(tile).join("");
 
@@ -851,9 +870,9 @@ input.qty { width: 110px; text-align: right; font-variant-numeric: tabular-nums;
     const k = kpis(tracked);
     $("#trackKpis").innerHTML = [
       ["Tracking", int(state.watch.length), `${state.watch.length - tracked.length} not in the register yet`],
-      ["Pending value", money(k.pend), `${k.open} open POs`, "warn"],
+      ["Pending value", k.value ? money(k.pend) : "—", `${k.open} open POs`, "warn"],
       ["Overdue", int(k.late), `${money(k.lateV)} past delivery date`, k.late ? "alert" : "good"],
-      ["Received", k.recvPct + "%", "by value"],
+      ["Received", k.value ? k.recvPct + "%" : "—", "by value"],
     ].map(tile).join("");
     const today = asOf();
     $("#trackGrid").innerHTML = state.watch.length ? state.watch.map((po) => {
@@ -940,7 +959,7 @@ input.qty { width: 110px; text-align: right; font-variant-numeric: tabular-nums;
     if (!SERVER) return;
     try {
       const [po, grn, req, map, log] = await Promise.all([paged("po"), paged("grn"), api("/api/state?part=req"), api("/api/state?part=map"), api("/api/state?part=log")]);
-      srv.grn = new Map(grn.map((g) => [`${normPo(g.po_key)}|${g.item_key}`, { qty: +g.grn_qty, last: g.grn_last || "" }]));
+      srv.grn = new Map(grn.map((g) => [`${normPo(g.po_key)}|${g.item_key}`, { po: g.po_key, item: g.item_key, qty: +g.grn_qty, last: g.grn_last || "", grc: g.grc_nos || "" }]));
       const lines = po.map(fromDb);
       applyGrn(lines);
       state.lines = lines;
@@ -1200,6 +1219,42 @@ input.qty { width: 110px; text-align: right; font-variant-numeric: tabular-nums;
     btn.disabled = false; btn.textContent = "Save requisitions";
   }
   const KIND_LABEL = { po_register: "PO register", grn: "GRN register", mapper: "PO mapper sheet", req: "Requisition workbook" };
+  // ---------- render: GRN ----------
+  const grnUi = { q: "", show: "all", limit: 300 };
+  function grnRows() {
+    const byKey = new Map();
+    for (const l of state.lines) { const k = `${normPo(l.po)}|${l.itemCode.toUpperCase()}`; if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(l); }
+    const out = [];
+    for (const [k, g] of srv.grn) {
+      const ls = byKey.get(k) || [];
+      const ordered = ls.reduce((t, l) => t + l.orderQty - l.cancelQty, 0);
+      const pending = ls.reduce((t, l) => t + Math.max(0, l.pendingQty), 0);
+      const kind = !ls.length ? "nopo" : g.qty > ordered + 0.001 ? "over" : pending > 0.001 ? "part" : "full";
+      out.push({ po: ls[0]?.po || g.po, item: ls[0]?.itemCode || g.item, name: ls[0]?.item || "", party: ls[0]?.party || "", ordered: ls.length ? ordered : null,
+        qty: g.qty, pending: ls.length ? pending : null, last: g.last, grc: g.grc, kind,
+        label: { nopo: "PO not in app", over: "More than ordered", part: "Partly received", full: "Fully received" }[kind] });
+    }
+    return out.sort((a, b) => (b.last || "").localeCompare(a.last || "") || a.po.localeCompare(b.po));
+  }
+  function renderGrn() {
+    const all = grnRows();
+    const c = (k) => all.filter((r) => r.kind === k).length;
+    const lastImp = srv.log.find((x) => x.kind === "grn");
+    $("#grnKpis").innerHTML = [
+      ["PO lines with GRN", int(all.length - c("nopo")), `${int(new Set(all.filter((r) => r.kind !== "nopo").map((r) => r.po)).size)} POs`],
+      ["Fully received", int(c("full")), "GRN covers the ordered qty", "good"],
+      ["Partly received", int(c("part")), "some qty still to come", "warn"],
+      ["More than ordered", int(c("over")), `check these · ${int(c("nopo"))} GRN lines are for POs not in the app`, c("over") ? "alert" : ""],
+    ].map(tile).join("");
+    const q = grnUi.q.trim().toLowerCase();
+    const rows = all.filter((r) => (grnUi.show === "all" ? r.kind !== "nopo" : r.kind === grnUi.show) && (!q || [r.po, r.item, r.name, r.party, r.grc].join(" ").toLowerCase().includes(q)));
+    const n = (v) => (v == null ? "—" : int(v));
+    const cls = { nopo: "crit", over: "crit", part: "warn", full: "good" };
+    $("#grnRows").innerHTML = rows.length ? rows.slice(0, grnUi.limit).map((r) => `<tr><td class="mono">${esc(r.po)}</td><td><span class="mono">${esc(r.item)}</span><div class="muted small">${esc(r.name)}</div></td><td>${esc(r.party)}</td><td class="r num">${n(r.ordered)}</td><td class="r num"><b>${int(r.qty)}</b></td><td class="r num">${n(r.pending)}</td><td>${esc(fmtDate(r.last))}</td><td class="small">${esc(r.grc)}</td><td><span class="chip ${cls[r.kind]}">${r.label}</span></td></tr>`).join("")
+      : `<tr><td colspan="9" class="empty">${srv.grn.size ? "No receipts match" : "No GRN data yet — upload the GRN register on the Upload page, or set up the Gmail import"}</td></tr>`;
+    $("#grnCount").textContent = `${int(Math.min(rows.length, grnUi.limit))} of ${int(rows.length)} shown` + (lastImp ? ` · last GRN import ${fmtDate(String(lastImp.received_at).slice(0, 10))}` : "");
+  }
+
   function renderUpload() {
     renderReqImport();
     $("#logNote").textContent = SERVER ? "PO and GRN registers from the daily emails are imported automatically" : "Opened as a local file — only a PO register can be loaded";
@@ -1332,13 +1387,14 @@ input.qty { width: 110px; text-align: right; font-variant-numeric: tabular-nums;
   }
 
   // ---------- tabs ----------
-  const TABS = ["overview", "register", "reqs", "map", "reminders", "tracker", "upload"];
+  const TABS = ["overview", "register", "reqs", "map", "reminders", "grn", "tracker", "upload"];
   const PAGE = {
     overview: ["Overview", "Open orders, pending value and delays at a glance"],
     register: ["PO register", "Every purchase order with its item lines"],
     reqs: ["Requisitions", "What each requisition still needs: required, ordered, received"],
     map: ["Map POs", "Link each PO line to the requisition it was bought for"],
     reminders: ["ETD reminders", "POs whose ETD is coming up, and those already late — emailed every morning"],
+    grn: ["GRN received", "Receipts from the daily GRN register, matched to PO lines"],
     tracker: ["My PO tracker", "The POs you follow"],
     upload: ["Upload", "Add a file by hand — the daily PO and GRN emails come in by themselves"],
   };
@@ -1354,6 +1410,7 @@ input.qty { width: 110px; text-align: right; font-variant-numeric: tabular-nums;
     $("#cnt-track").textContent = state.watch.length || "";
     $("#cnt-rem").textContent = remCount() || "";
     $("#cnt-map").textContent = SERVER && srv.ready ? needsCount() || "" : "";
+    $("#cnt-grn").textContent = "";
     $("#pageTitle").textContent = PAGE[current][0]; $("#pageSub").textContent = PAGE[current][1];
     const loading = SERVER && !srv.ready;
     const noData = !state.lines.length && ["overview", "register", "map", "reminders"].includes(current);
@@ -1372,6 +1429,7 @@ input.qty { width: 110px; text-align: right; font-variant-numeric: tabular-nums;
     if (current === "tracker") renderTracker();
     if (current === "reminders") renderReminders();
     if (current === "upload") renderUpload();
+    if (current === "grn") renderGrn();
   }
 
   // ---------- events ----------
@@ -1429,6 +1487,13 @@ input.qty { width: 110px; text-align: right; font-variant-numeric: tabular-nums;
   ["#q", "#fStatus", "#fSort"].forEach((s) => $(s).addEventListener("input", () => { regLimit = 150; renderRegister(); }));
   // requisitions
   $("#reqBack").addEventListener("click", () => { reqUi.sheet = null; renderReqs(); });
+  $("#grnQ").addEventListener("input", (e) => { grnUi.q = e.target.value; renderGrn(); });
+  $("#grnShow").addEventListener("change", (e) => { grnUi.show = e.target.value; renderGrn(); });
+  $("#grnXlsx").addEventListener("click", () => {
+    const rows = grnRows().map((r) => ({ "PO": r.po, "Item code": r.item, "Item": r.name, "Supplier": r.party, "Ordered": r.ordered, "GRN qty": r.qty, "Pending": r.pending, "Last GRN": r.last, "GRC no.": r.grc, "Status": r.label }));
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "GRN");
+    XLSX.writeFile(wb, `GRN_received_${iso(realToday)}.xlsx`);
+  });
   $("#reqQ").addEventListener("input", (e) => { reqUi.q = e.target.value; renderReqs(); });
   $("#reqShow").addEventListener("change", (e) => { reqUi.show = e.target.value; renderReqs(); });
   $("#reqXlsx").addEventListener("click", reqXlsx);
