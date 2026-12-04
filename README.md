@@ -47,7 +47,7 @@ The Upload page recognises the file type from its columns.
 
 3. **Gmail** — set up `gmail/podesk-mail-import.gs` as a Google Apps Script in the mailbox that receives the ERP emails (steps are at the top of the file).
 
-The daily reminder runs at 07:47 IST (`vercel.json`) and also lists how many PO lines still need mapping.
+The daily reminder runs at 10:00 IST (`vercel.json`) and also lists how many PO lines still need mapping.
 
 ## Code
 
