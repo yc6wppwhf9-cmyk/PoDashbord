@@ -211,6 +211,10 @@ tr[aria-expanded="true"] .caret { transform: rotate(90deg); }
 .drop strong { font-family: var(--font-display); font-size: 1.05rem; }
 .map { display: flex; flex-wrap: wrap; gap: 6px; }
 .map .chip b { color: var(--fg); font-weight: 600; }
+.login { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg, #f4f5f7); padding: 20px; }
+.login form { width: min(380px, 100%); display: grid; gap: 12px; padding: 28px; }
+.login .logo { width: 44px; height: 44px; }
+.login .err { color: var(--crit); font-size: 0.85rem; min-height: 1.2em; margin: 0; }
 .empty-state { display: grid; gap: 10px; justify-items: center; text-align: center; padding-block: 48px; }
 .empty { padding: 24px 12px; text-align: center; color: var(--muted); }
 
@@ -252,6 +256,15 @@ input.qty { width: 110px; text-align: right; font-variant-numeric: tabular-nums;
 </head>
 <body>
 
+<div class="login" id="login" hidden>
+  <form class="panel" id="loginForm" autocomplete="on">
+    <div class="row" style="gap:12px"><div class="logo" aria-hidden="true">PO</div><div><h2 style="margin:0">PO Tracking Desk</h2><div class="muted small">Enter the portal password to continue</div></div></div>
+    <input class="input" id="loginKey" type="password" placeholder="Portal password" aria-label="Portal password" autocomplete="current-password" required>
+    <input class="input" id="loginName" type="text" placeholder="Your name (shown on mappings you save)" aria-label="Your name" autocomplete="name">
+    <p class="err" id="loginErr"></p>
+    <button class="btn primary" type="submit">Sign in</button>
+  </form>
+</div>
 <div class="app">
 <aside class="side">
   <div class="brand">
@@ -275,6 +288,7 @@ input.qty { width: 110px; text-align: right; font-variant-numeric: tabular-nums;
   <div class="side-foot">
     <span id="syncInfo"></span>
     <button class="btn" id="themeBtn" type="button">Switch theme</button>
+    <button class="btn ghost" id="signOut" type="button" hidden>Sign out</button>
   </div>
 </aside>
 <div class="content">
@@ -901,23 +915,31 @@ input.qty { width: 110px; text-align: right; font-variant-numeric: tabular-nums;
   let srv = { ready: false, reqSheets: [], reqLines: [], maps: [], log: [], grn: new Map() };
   const portalKey = () => { try { return localStorage.getItem("podesk.key") || ""; } catch (e) { return ""; } };
   async function api(url, opts = {}) {
-    let key = portalKey();
-    for (let attempt = 0; attempt < 2; attempt++) {
-      let res;
-      try { res = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), "x-portal-key": key } }); }
-      catch (e) { throw new Error("Server not reachable"); }
-      if (res.status === 401 && attempt === 0) {
-        key = prompt("Portal password:", "") || "";
-        if (!key) throw new Error("Password needed");
-        try { localStorage.setItem("podesk.key", key); } catch (e) {}
-        continue;
-      }
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error || `Server error ${res.status}`);
-      return body;
-    }
-    throw new Error("Wrong password");
+    let res;
+    try { res = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), "x-portal-key": portalKey() } }); }
+    catch (e) { throw new Error("Server not reachable — check the internet connection"); }
+    const body = await res.json().catch(() => ({}));
+    if (res.status === 401) { const err = new Error("Wrong password"); err.auth = true; throw err; }
+    if (!res.ok) throw new Error(body.error || `Server error ${res.status}`);
+    return body;
   }
+  function showLogin(msg) {
+    $("#login").hidden = false; $("#loginErr").textContent = msg || "";
+    try { $("#loginName").value = localStorage.getItem("podesk.user") || ""; } catch (e) {}
+    $("#loginName").hidden = !!$("#loginName").value;
+    setTimeout(() => $("#loginKey").focus(), 50);
+  }
+  $("#loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const key = $("#loginKey").value.trim(), name = $("#loginName").value.trim();
+    if (!key) return;
+    $("#loginErr").textContent = "Checking…";
+    try { localStorage.setItem("podesk.key", key); if (name) localStorage.setItem("podesk.user", name); } catch (err) {}
+    try { await api("/api/state?part=log"); }
+    catch (err) { $("#loginErr").textContent = err.auth ? "Wrong password — try again" : err.message; return; }
+    $("#login").hidden = true; $("#loginKey").value = ""; srv.ready = false; renderAll(); loadServer();
+  });
+  $("#signOut").addEventListener("click", () => { try { localStorage.removeItem("podesk.key"); } catch (e) {} location.reload(); });
   const postJson = (url, body) => api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   async function paged(part) { const out = []; let off = 0; while (off != null) { const r = await api(`/api/state?part=${part}&offset=${off}`); out.push(...r.rows); off = r.next; } return out; }
   function userName() {
@@ -966,7 +988,10 @@ input.qty { width: 110px; text-align: right; font-variant-numeric: tabular-nums;
       state.meta = { ...state.meta, reportDate: iso(realToday), uploadedAt: new Date().toISOString() };
       Object.assign(srv, { ready: true, reqSheets: req.sheets, reqLines: req.lines, maps: map.rows, log: log.rows });
       buildIndex(); fillFilters(); renderAll();
-    } catch (e) { srv.ready = true; renderAll(); if (!quiet) toast(e.message); }
+    } catch (e) {
+      if (e.auth) { const had = portalKey(); try { localStorage.removeItem("podesk.key"); } catch (x) {} $("#signOut").hidden = false; return showLogin(had ? "Wrong or changed password — please sign in again" : ""); }
+      srv.ready = true; renderAll(); if (!quiet) toast(e.message);
+    }
   }
   async function reloadMaps() { srv.maps = (await api("/api/state?part=map")).rows; buildIndex(); renderAll(); }
 

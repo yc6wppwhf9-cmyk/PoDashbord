@@ -38,7 +38,7 @@ The Upload page recognises the file type from its columns.
 | --- | --- |
 | `SUPABASE_URL` | `https://zpuhlgjuoqrxcakeyhbg.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API keys → `service_role` (secret) |
-| `PORTAL_KEY` | A password for the app; asked once per browser and used by the Gmail script |
+| `PORTAL_KEY` | *Optional.* Leave it out for open access (no password). If set, the app shows a sign-in screen and the Gmail script needs the same value |
 | `RESEND_API_KEY` | From resend.com |
 | `MAIL_FROM` | e.g. `PO Desk <po@yourdomain.com>` on a domain verified in Resend |
 | `MAIL_TO` | Who gets the daily reminder, comma-separated |

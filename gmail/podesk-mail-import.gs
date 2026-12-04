@@ -8,12 +8,12 @@
  *
  * Setup (once):
  *  1. script.google.com → New project → paste this whole file.
- *  2. Type your portal password between the quotes on the PORTAL_KEY line below. Save.
+ *  2. Save. (Only if you set a PORTAL_KEY password in Vercel, type it on the PORTAL_KEY line below.)
  *  3. Pick "importNow" in the toolbar → Run → allow the permissions.
  *  4. Pick "installHourlyTrigger" → Run. Done — it now runs every hour.
  */
 
-const PORTAL_KEY = "";                                   // same as PORTAL_KEY in Vercel
+const PORTAL_KEY = "";                                   // leave empty unless you set PORTAL_KEY in Vercel
 const APP_URL = "https://potracker-delta.vercel.app";
 const SEARCH = 'from:"Ginesys Reports" has:attachment (subject:"GRN" OR subject:"Purchase Order")';
 const DAYS = 3;                                          // look at mails from the last 3 days
@@ -24,7 +24,6 @@ function importNow() {
   const key = PORTAL_KEY || props.getProperty("PORTAL_KEY") || "";
   const appUrl = (props.getProperty("APP_URL") || APP_URL).replace(/\/$/, "");
   const search = props.getProperty("SEARCH") || SEARCH;
-  if (!key) throw new Error("Type your portal password on the PORTAL_KEY line at the top, then Save.");
 
   const label = GmailApp.getUserLabelByName(LABEL) || GmailApp.createLabel(LABEL);
   const since = Date.now() - DAYS * 864e5;
